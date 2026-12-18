@@ -1,0 +1,49 @@
+# Render Blueprint: one Docker web service and one managed Postgres database, both on the cheapest paid plans (prices read on
+# https://render.com/pricing on 2026-12-18: $7 a month for the web service, $6 a month for the database).
+#
+# Why not the free plans. Render spins a free web service down after 15 minutes without traffic and takes about a minute to start it
+# again. Sent retries a failed webhook for about 2.6 hours, so a sleeping service would delay new messages in the inbox, not lose them,
+# but nobody sees a customer's reply until someone opens the page or the retry lands. A free Postgres database expires 30 days after
+# creation (https://render.com/docs/free), and it holds the notes, assignments and read marks that Sent cannot give back. If you only
+# want to look at the app, the free web service is a fair trade; the free database is not.
+#
+# PUBLIC_BASE_URL is not listed. Render gives the service its address only after the first deploy, and the app reads it from
+# RENDER_EXTERNAL_URL. Set PUBLIC_BASE_URL yourself only for a custom domain.
+databases:
+  - name: shared-team-inbox-db
+    databaseName: inbox
+    user: inbox
+    plan: 0.1c-256mb
+    # Only the web service connects, over Render's private network.
+    ipAllowList: []
+
+services:
+  - type: web
+    name: shared-team-inbox
+    runtime: docker
+    plan: 0.5c-512mb
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: shared-team-inbox-db
+          property: connectionString
+      - key: SENT_DM_API_KEY
+        sync: false
+      # The signing secret exists only after the webhook is registered for the address Render gives the service, and Sent shows it
+      # once. Enter a placeholder now, then replace it as docs/going-live.md says.
+      - key: SENT_DM_WEBHOOK_SECRET
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      # Sandbox mode makes Sent validate sends and deliver nothing. Set it to false to send real messages.
+      - key: SENT_SANDBOX
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PORT
+        value: "3000"
+      - key: INBOX_NAME
+        value: Maple Street Dental
