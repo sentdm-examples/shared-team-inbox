@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -16,6 +17,16 @@ import { demoSeed } from './demo-data';
 //   GET  /v3/templates
 //   GET  /v3/webhooks
 //   POST /v3/messages                 202, then QUEUED, SENT and DELIVERED events, or a FILTERED, FAILED or BLOCKED outcome
+//
+// Control routes for tests and for trying the app (not part of Sent):
+//   POST /__mock/inbound              a message from a contact, with its signed webhook (deliver false, duplicate true, at, channel)
+//   POST /__mock/status               set the status of a message and post its event, in any order
+//   POST /__mock/faults               {webhookStatus, times} fails the next webhook deliveries. {api, status, times, delayMs, retryAfterSeconds, phone}
+//                                     answers an error from, or delays, the next requests to /v3/<api>. {clear: true} removes every fault.
+//   POST /__mock/outcomes             {phone, status, reasonCode, reason, times} makes the next sends to that number end BLOCKED, FAILED or FILTERED
+//   POST /__mock/webhook-config       what GET /v3/webhooks reports: present, active, eventTypes, failures
+//   POST /__mock/clock                move the clock of the mock
+//   GET  /__mock/state, /__mock/requests, /__mock/health
 //
 // The conversation rules of Sent are enforced on free-form sends (see decide below). Where it differs from Sent on purpose:
 // webhooks are posted once and never retried, a send to an unknown number creates the contact, and prices are not modelled.
@@ -166,6 +177,8 @@ export interface MockRequest {
   profileId: string | null;
   idempotencyKey: string | null;
   body: unknown;
+  // True when a fault answered this request instead of the mock's own handler.
+  faulted?: boolean;
 }
 
 export interface MockState {
@@ -203,13 +216,29 @@ export const conversationIdFor = (customerId: string, contactId: string): string
 const meta = () => ({ request_id: `req_${randomBytes(5).toString('hex')}`, timestamp: new Date().toISOString(), version: 'v3' });
 const envelope = (data: unknown) => ({ success: true, data, error: null, meta: meta() });
 
-type Reply = { status: number; body?: unknown };
+type Reply = { status: number; body?: unknown; headers?: Record<string, string> };
 const ok = (data: unknown, status = 200): Reply => ({ status, body: envelope(data) });
 const failure = (status: number, code: string, message: string, details?: Record<string, string[]>): Reply => ({
   status,
   body: { success: false, status, error: { code, message, ...(details && { details }), doc_url: 'https://docs.sent.dm/reference/api/error-catalog' }, meta: meta() },
 });
 const control = (body: unknown, status = 200): Reply => ({ status, body });
+
+// Faults of the Sent API itself, for tests of what a person sees when Sent is slow, busy or down. The codes are from the error catalog.
+const API_FAULT_FAMILIES = ['messages', 'conversations', 'contacts', 'templates', 'webhooks', 'me'];
+const FAULT_CODES: Record<number, string> = { 401: 'AUTH_002', 403: 'AUTH_004', 404: 'RESOURCE_001', 429: 'BUSINESS_002', 500: 'INTERNAL_001', 502: 'INTERNAL_001', 503: 'INTERNAL_001', 504: 'INTERNAL_001' };
+const FAULT_MESSAGES: Record<number, string> = { 401: 'Invalid or missing API key', 403: 'Insufficient permissions for this operation', 404: 'Not found', 429: 'Rate limit exceeded' };
+
+interface ApiFault {
+  family: string;
+  method: string;
+  // The status to answer with, or null to only delay.
+  status: number | null;
+  times: number;
+  delayMs: number;
+  retryAfterSeconds: number | null;
+  phone: string | null;
+}
 
 async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -259,6 +288,11 @@ export function createMock(options: Partial<MockOptions> & { webhookSecret: stri
   const idempotent = new Map<string, Reply>();
   const timers = new Set<NodeJS.Timeout>();
   const faults = { status: 503, times: 0 };
+  const apiFaults: ApiFault[] = [];
+  // Outcomes that override what the conversation rules would decide for the next sends to one number.
+  const outcomes: { phone: string; status: string; reasonCode: string | null; reason: string | null; times: number }[] = [];
+  // What GET /v3/webhooks reports for the webhook of this mock.
+  const hook = { present: true, active: true, eventTypes: ['message', 'contact'], failures: 0 };
   let chain: Promise<void> = Promise.resolve();
 
   const stamp = (ms: number) => microIso(ms);
@@ -480,6 +514,13 @@ export function createMock(options: Partial<MockOptions> & { webhookSecret: stri
       text = source.text;
       outcome = decide(contact, pinned, now);
     }
+    const forcedAt = outcomes.findIndex((entry) => entry.phone === contact.phone_number);
+    const forced = outcomes[forcedAt];
+    if (forced) {
+      forced.times -= 1;
+      if (forced.times <= 0) outcomes.splice(forcedAt, 1);
+      outcome = { status: forced.status, channel: outcome.channel, ...(forced.reasonCode && { reasonCode: forced.reasonCode }), ...(forced.reason && { reason: forced.reason }) };
+    }
     const message = newMessage(contact, { direction: 'OUTBOUND', channel: outcome.channel, text, status: outcome.status, at: now, template, reasonCode: outcome.reasonCode, reason: outcome.reason });
     emitStatus(message);
     if (outcome.status === 'QUEUED') {
@@ -608,10 +649,35 @@ export function createMock(options: Partial<MockOptions> & { webhookSecret: stri
   }
 
   function webhooks(): Reply {
-    const list = options.webhookUrl
-      ? [{ id: 'wh_mock', display_name: 'Inbox events', endpoint_url: options.webhookUrl, is_active: true, event_types: ['message', 'contact'], is_inheritable: true, webhook_version: 2, consecutive_failures: 0 }]
-      : [];
+    const list =
+      options.webhookUrl && hook.present
+        ? [{ id: 'wh_mock', display_name: 'Inbox events', endpoint_url: options.webhookUrl, is_active: hook.active, event_types: hook.eventTypes, is_inheritable: true, webhook_version: 2, consecutive_failures: hook.failures }]
+        : [];
     return ok({ webhooks: list, pagination: { has_more: false, page: 1 } });
+  }
+
+  // The first fault that matches this request, used up by one. `phone` limits a fault on sends to one recipient.
+  function takeFault(method: string, family: string, body: Record<string, unknown>): ApiFault | null {
+    const recipients = Array.isArray(body.to) ? body.to : [];
+    const index = apiFaults.findIndex((fault) => fault.family === family && fault.method === method && (fault.phone === null || recipients.includes(fault.phone)));
+    const fault = apiFaults[index];
+    if (!fault) return null;
+    fault.times -= 1;
+    if (fault.times <= 0) apiFaults.splice(index, 1);
+    return fault;
+  }
+
+  // A fault delays the answer, replaces it with an error, or both. A delay alone lets the request go on afterwards, so a client that
+  // gave up has sent something Sent still accepted.
+  async function apiWithFaults(req: IncomingMessage, url: URL, parts: string[], body: Record<string, unknown>): Promise<Reply> {
+    const method = req.method ?? 'GET';
+    const fault = req.headers['x-api-key'] === apiKey ? takeFault(method, parts[1] ?? '', body) : null;
+    if (!fault) return api(req, url, parts, body);
+    if (fault.delayMs > 0) await delay(fault.delayMs);
+    if (fault.status === null) return api(req, url, parts, body);
+    state.requests.push({ method, path: url.pathname, query: Object.fromEntries(url.searchParams), profileId: str(req.headers['x-profile-id']), idempotencyKey: str(req.headers['idempotency-key']), body: method === 'GET' ? null : body, faulted: true });
+    const reply = failure(fault.status, FAULT_CODES[fault.status] ?? 'INTERNAL_001', FAULT_MESSAGES[fault.status] ?? 'Unexpected internal server error');
+    return fault.retryAfterSeconds === null ? reply : { ...reply, headers: { 'retry-after': String(fault.retryAfterSeconds) } };
   }
 
   function api(req: IncomingMessage, url: URL, parts: string[], body: Record<string, unknown>): Reply {
@@ -623,7 +689,7 @@ export function createMock(options: Partial<MockOptions> & { webhookSecret: stri
       idempotencyKey: str(req.headers['idempotency-key']),
       body: req.method === 'GET' ? null : body,
     });
-    if (req.headers['x-api-key'] !== apiKey) return failure(401, 'AUTH_001', 'Invalid or missing API key');
+    if (req.headers['x-api-key'] !== apiKey) return failure(401, 'AUTH_002', 'Invalid or missing API key');
     const [, family, id] = parts;
     const method = req.method ?? 'GET';
     if (family === 'me' && method === 'GET' && !id) return me();
@@ -722,12 +788,62 @@ export function createMock(options: Partial<MockOptions> & { webhookSecret: stri
     if (route === 'POST /__mock/inbound') return inbound(body);
     if (route === 'POST /__mock/status') return status(body);
     if (route === 'POST /__mock/faults') {
+      if (body.clear === true) {
+        faults.times = 0;
+        apiFaults.length = 0;
+        outcomes.length = 0;
+        return control({ ok: true, cleared: true });
+      }
+      if (body.api !== undefined) {
+        const family = typeof body.api === 'string' ? body.api : '';
+        const method = typeof body.method === 'string' ? body.method.toUpperCase() : family === 'messages' ? 'POST' : 'GET';
+        const answered = body.status === undefined || body.status === null ? null : Number(body.status);
+        const times = Number(body.times ?? 1);
+        const delayMs = Number(body.delayMs ?? 0);
+        const retryAfter = body.retryAfterSeconds === undefined ? null : Number(body.retryAfterSeconds);
+        const phone = body.phone === undefined ? null : str(body.phone);
+        let problem: string | null = null;
+        if (!API_FAULT_FAMILIES.includes(family)) problem = `api must be one of ${API_FAULT_FAMILIES.join(', ')}`;
+        else if (answered !== null && !(answered in FAULT_CODES)) problem = `status must be one of ${Object.keys(FAULT_CODES).join(', ')}`;
+        else if (!Number.isInteger(times) || times < 1 || times > 100) problem = 'times must be a whole number from 1 to 100';
+        else if (!Number.isFinite(delayMs) || delayMs < 0 || delayMs > 120_000) problem = 'delayMs must be from 0 to 120000';
+        else if (retryAfter !== null && (!Number.isFinite(retryAfter) || retryAfter < 0 || retryAfter > 60)) problem = 'retryAfterSeconds must be from 0 to 60';
+        else if (body.phone !== undefined && (!phone || !E164.test(phone))) problem = 'phone must be an E.164 number';
+        else if (answered === null && delayMs === 0) problem = 'give a status, a delayMs, or both';
+        if (problem) return control({ error: problem }, 400);
+        apiFaults.push({ family, method, status: answered, times, delayMs, retryAfterSeconds: retryAfter, phone });
+        return control({ ok: true, queued: apiFaults.length });
+      }
       const webhookStatus = Number(body.webhookStatus ?? 503);
       const times = Number(body.times ?? 1);
       if (!Number.isInteger(webhookStatus) || webhookStatus < 100 || webhookStatus > 599 || !Number.isInteger(times) || times < 0) return control({ error: 'webhookStatus must be an HTTP status and times a whole number' }, 400);
       faults.status = webhookStatus;
       faults.times = times;
       return control({ ok: true, webhookStatus, times });
+    }
+    if (route === 'POST /__mock/outcomes') {
+      const phone = str(body.phone);
+      const finalStatus = str(body.status)?.toUpperCase();
+      const times = Number(body.times ?? 1);
+      if (!phone || !E164.test(phone)) return control({ error: 'phone must be an E.164 number' }, 400);
+      if (finalStatus !== 'BLOCKED' && finalStatus !== 'FAILED' && finalStatus !== 'FILTERED') return control({ error: 'status must be BLOCKED, FAILED or FILTERED' }, 400);
+      if (!Number.isInteger(times) || times < 1 || times > 100) return control({ error: 'times must be a whole number from 1 to 100' }, 400);
+      outcomes.push({ phone, status: finalStatus, reasonCode: str(body.reasonCode), reason: str(body.reason), times });
+      return control({ ok: true, queued: outcomes.length });
+    }
+    if (route === 'POST /__mock/webhook-config') {
+      const types = Array.isArray(body.eventTypes) && body.eventTypes.every((type) => type === 'message' || type === 'contact') ? (body.eventTypes as string[]) : undefined;
+      if (body.eventTypes !== undefined && !types) return control({ error: 'eventTypes must list message and contact' }, 400);
+      if (typeof body.present === 'boolean') hook.present = body.present;
+      if (typeof body.active === 'boolean') hook.active = body.active;
+      if (types) hook.eventTypes = types;
+      if (typeof body.failures === 'number' && Number.isInteger(body.failures) && body.failures >= 0) hook.failures = body.failures;
+      return control({ ...hook });
+    }
+    if (route === 'GET /__mock/requests') {
+      const wanted = url.searchParams.get('path');
+      const method = url.searchParams.get('method')?.toUpperCase();
+      return control({ requests: state.requests.filter((r) => (!wanted || r.path === wanted) && (!method || r.method === method)).slice(-200) });
     }
     if (route === 'POST /__mock/clock') {
       if (options.now) return control({ error: 'The clock was injected and cannot be moved' }, 400);
@@ -760,12 +876,12 @@ export function createMock(options: Partial<MockOptions> & { webhookSecret: stri
         const parts = url.pathname.split('/').filter(Boolean);
         const body = req.method === 'GET' ? {} : await readBody(req);
         if (parts[0] === '__mock') reply = await mockRoute(req, url, body);
-        else if (parts[0] === 'v3') reply = api(req, url, parts, body);
+        else if (parts[0] === 'v3') reply = await apiWithFaults(req, url, parts, body);
         else reply = failure(404, 'RESOURCE_001', `No route for ${req.method} ${url.pathname}`);
       } catch (error) {
         reply = failure(500, 'INTERNAL_001', error instanceof Error ? error.message : 'Unexpected error');
       }
-      res.writeHead(reply.status, { 'content-type': 'application/json' });
+      res.writeHead(reply.status, { 'content-type': 'application/json', ...reply.headers });
       res.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
     })();
   });

@@ -10,6 +10,7 @@ import type { ThreadDetail, ThreadList } from '../lib/client/types';
 import {
   bannerText,
   buildAppEnv,
+  chosenPort,
   type DemoDeps,
   type DemoEnvInput,
   type DemoSummary,
@@ -53,6 +54,20 @@ describe('pickFreePort', () => {
 
   test('gives up with a clear error when nothing is free', async () => {
     await assert.rejects(pickFreePort(3000, async () => false), (err: unknown) => err instanceof DemoError && /No free port/.test(err.message));
+  });
+});
+
+describe('chosenPort', () => {
+  test('reads a whole number from 1 to 65535, and null when the variable is unset or empty', () => {
+    assert.equal(chosenPort({}, 'DEMO_APP_PORT'), null);
+    assert.equal(chosenPort({ DEMO_APP_PORT: '  ' }, 'DEMO_APP_PORT'), null);
+    assert.equal(chosenPort({ DEMO_MOCK_PORT: '4411' }, 'DEMO_MOCK_PORT'), 4411);
+  });
+
+  test('stops the demo on anything else', () => {
+    for (const bad of ['0', '65536', '30.5', 'abc', '-1']) {
+      assert.throws(() => chosenPort({ DEMO_APP_PORT: bad }, 'DEMO_APP_PORT'), (err: unknown) => err instanceof DemoError && /DEMO_APP_PORT must be a whole number/.test(err.message), bad);
+    }
   });
 });
 
@@ -225,6 +240,26 @@ describe('runDemo with fakes', () => {
     assert.equal(fake.specs[0]?.env.SENT_DM_API_KEY, MOCK_API_KEY);
     assert.ok(fake.log.join('\n').includes('The demo is running.'));
     assert.deepEqual(fake.events, ['app stopped', 'mock closed', 'removed /tmp/fake-demo']);
+  });
+
+  test('DEMO_APP_PORT and DEMO_MOCK_PORT choose the ports and are never searched past', async () => {
+    const fake = fakeDeps({ baseEnv: { PATH: '/bin', DEMO_APP_PORT: '3411', DEMO_MOCK_PORT: '4411' } });
+    const running = runDemo([], fake.deps);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fake.interrupt();
+    assert.equal(await running, 0);
+    assert.ok(fake.specs[0]?.args.includes('3411'));
+    assert.equal(fake.specs[0]?.env.PORT, '3411');
+    assert.equal(fake.specs[0]?.env.SENT_BASE_URL, 'http://127.0.0.1:4411');
+
+    const taken = fakeDeps({ baseEnv: { PATH: '/bin', DEMO_APP_PORT: '3411' }, isPortFree: async (port) => port !== 3411 });
+    assert.equal(await runDemo([], taken.deps), 1);
+    assert.match(taken.errors.join('\n'), /DEMO_APP_PORT is 3411, and that port is taken/);
+    assert.equal(taken.specs.length, 0);
+
+    const same = fakeDeps({ baseEnv: { PATH: '/bin', DEMO_APP_PORT: '3411', DEMO_MOCK_PORT: '3411' } });
+    assert.equal(await runDemo([], same.deps), 1);
+    assert.match(same.errors.join('\n'), /DEMO_MOCK_PORT is 3411/);
   });
 
   test('--production without a build stops before anything starts', async () => {

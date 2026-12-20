@@ -120,7 +120,7 @@ describe('envelopes and auth', () => {
       assert.equal(res.status, 401);
       assert.equal(json.success, false);
       assert.equal(json.status, 401);
-      assert.equal(json.error.code, 'AUTH_001');
+      assert.equal(json.error.code, 'AUTH_002');
       assert.ok(json.error.doc_url);
       assert.equal(json.meta.version, 'v3');
     }
@@ -736,6 +736,79 @@ describe('control routes', () => {
     const res = await fetch(`${mock.url}/__mock/clock`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ advanceMs: 3 * DAY }) });
     const json: Json = await res.json();
     assert.ok(Date.parse(json.now) >= before + 3 * DAY);
+  });
+
+  test('an API fault answers an error for the next requests of one family, then goes away', async () => {
+    const h = await harness();
+    assert.equal((await h.call('POST', '/__mock/faults', { api: 'conversations', status: 429, times: 2, retryAfterSeconds: 1 })).status, 200);
+    for (let i = 0; i < 2; i++) {
+      const res = await fetch(`${h.mock.url}/v3/conversations`, { headers: { 'x-api-key': MOCK_API_KEY } });
+      assert.equal(res.status, 429);
+      assert.equal(res.headers.get('retry-after'), '1');
+      const json: Json = await res.json();
+      assert.equal(json.error.code, 'BUSINESS_002');
+    }
+    assert.equal((await h.call('GET', '/v3/conversations')).status, 200);
+    assert.equal((await h.call('GET', '/v3/me')).status, 200);
+    const seen = await h.call('GET', '/__mock/requests?path=/v3/conversations');
+    assert.deepEqual(seen.json.requests.map((r: Json) => r.faulted ?? false), [true, true, false]);
+  });
+
+  test('a fault on sends can be limited to one recipient and clears on request', async () => {
+    const h = await harness(seedOf([inboundSeed(ALICE, 'sms', HOUR), inboundSeed(BOB, 'sms', HOUR)]));
+    await h.call('POST', '/__mock/faults', { api: 'messages', status: 503, times: 5, phone: ALICE });
+    assert.equal((await send(h, { to: [BOB], text: 'hi', channel: ['sms'] })).status, 202);
+    const refused = await send(h, { to: [ALICE], text: 'hi', channel: ['sms'] });
+    assert.equal(refused.status, 503);
+    assert.equal(refused.json.error.code, 'INTERNAL_001');
+    await h.call('POST', '/__mock/faults', { clear: true });
+    assert.equal((await send(h, { to: [ALICE], text: 'hi again', channel: ['sms'] })).status, 202);
+    assert.equal(h.mock.state.messages.filter((m) => m.phone === ALICE && m.direction === 'OUTBOUND').length, 1);
+  });
+
+  test('a delay fault lets the request finish after the wait, so a client that gave up has still sent', async () => {
+    const h = await harness(seedOf([inboundSeed(ALICE, 'sms', HOUR)]));
+    await h.call('POST', '/__mock/faults', { api: 'messages', delayMs: 150 });
+    const started = Date.now();
+    const res = await send(h, { to: [ALICE], text: 'slow', channel: ['sms'] });
+    assert.equal(res.status, 202);
+    assert.ok(Date.now() - started >= 140);
+    assert.equal(h.mock.state.messages.filter((m) => m.direction === 'OUTBOUND').length, 1);
+  });
+
+  test('an outcome makes the next send to one number end blocked, with the reason, and then goes away', async () => {
+    const h = await harness(seedOf([inboundSeed(ALICE, 'sms', HOUR), inboundSeed(BOB, 'sms', HOUR)]), { webhook: true });
+    const set = await h.call('POST', '/__mock/outcomes', { phone: ALICE, status: 'blocked', reasonCode: 'CONVERSATION_TEMPLATE_REQUIRED', reason: 'No open conversation' });
+    assert.equal(set.status, 200);
+    await send(h, { to: [BOB], text: 'fine', channel: ['sms'] });
+    await send(h, { to: [ALICE], text: 'refused', channel: ['sms'] });
+    await send(h, { to: [ALICE], text: 'accepted now', channel: ['sms'] });
+    const mine = h.mock.state.messages.filter((m) => m.phone === ALICE && m.direction === 'OUTBOUND');
+    assert.deepEqual(mine.map((m) => [m.message_body.content, m.status === 'BLOCKED' ? m.reason_code : 'ok']), [['refused', 'CONVERSATION_TEMPLATE_REQUIRED'], ['accepted now', 'ok']]);
+    await waitFor(() => h.hook.received.some((r) => r.body.event === 'message.blocked'), 'the blocked event');
+    assert.equal(h.hook.received.find((r) => r.body.event === 'message.blocked')?.body.payload.reason_code, 'CONVERSATION_TEMPLATE_REQUIRED');
+    for (const body of [{ phone: 'x', status: 'BLOCKED' }, { phone: ALICE, status: 'DELIVERED' }, { phone: ALICE, status: 'BLOCKED', times: 0 }]) {
+      assert.equal((await h.call('POST', '/__mock/outcomes', body)).status, 400, JSON.stringify(body));
+    }
+  });
+
+  test('fault requests are validated', async () => {
+    const h = await harness();
+    for (const body of [{ api: 'nothing', status: 503 }, { api: 'messages' }, { api: 'messages', status: 418 }, { api: 'messages', status: 503, times: 0 }, { api: 'messages', delayMs: -1 }, { api: 'messages', status: 429, retryAfterSeconds: 999 }, { api: 'messages', status: 503, phone: 'x' }]) {
+      assert.equal((await h.call('POST', '/__mock/faults', body)).status, 400, JSON.stringify(body));
+    }
+  });
+
+  test('the webhook list can be turned off, deactivated and narrowed', async () => {
+    const h = await harness('empty', { webhook: true });
+    const listed = async () => (await h.call('GET', '/v3/webhooks')).json.data.webhooks as Json[];
+    await h.call('POST', '/__mock/webhook-config', { active: false, failures: 4 });
+    assert.deepEqual([(await listed())[0].is_active, (await listed())[0].consecutive_failures], [false, 4]);
+    await h.call('POST', '/__mock/webhook-config', { active: true, failures: 0, eventTypes: ['message'] });
+    assert.deepEqual((await listed())[0].event_types, ['message']);
+    await h.call('POST', '/__mock/webhook-config', { present: false });
+    assert.deepEqual(await listed(), []);
+    assert.equal((await h.call('POST', '/__mock/webhook-config', { eventTypes: ['voice'] })).status, 400);
   });
 
   test('an unknown route answers 404 in the envelope', async () => {

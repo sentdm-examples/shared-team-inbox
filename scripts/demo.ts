@@ -63,6 +63,7 @@ posts one live WhatsApp message through the mock. Press Ctrl+C to stop both and 
   --help         Show this text.
 
 The ports are 3000 for the app and 4010 for the mock. When one is taken, the next free port is used.
+Set DEMO_APP_PORT or DEMO_MOCK_PORT to choose a port. A chosen port is never searched past: when it is taken, the demo stops.
 No message is sent and nothing reaches Sent. A key set in your shell or in .env is never used.`;
 
 // The first port from `start` up that is free and not in `taken`. `isFree` is injected so the search is testable.
@@ -72,6 +73,15 @@ export async function pickFreePort(start: number, isFree: (port: number) => Prom
     if (await isFree(port)) return port;
   }
   throw new DemoError(`No free port found from ${start} to ${Math.min(start + PORT_SEARCH_LIMIT - 1, 65535)}. Free a port and run again.`);
+}
+
+// A port chosen with DEMO_APP_PORT or DEMO_MOCK_PORT, or null when the variable is unset or empty. Anything but a whole number from 1 to 65535 stops the demo.
+export function chosenPort(env: NodeJS.ProcessEnv, name: 'DEMO_APP_PORT' | 'DEMO_MOCK_PORT'): number | null {
+  const raw = env[name]?.trim();
+  if (!raw) return null;
+  const port = Number(raw);
+  if (!/^\d+$/.test(raw) || port < 1 || port > 65535) throw new DemoError(`${name} must be a whole number from 1 to 65535, got "${raw}".`);
+  return port;
 }
 
 export function isPortFree(port: number): Promise<boolean> {
@@ -326,6 +336,14 @@ export function realDeps(): DemoDeps {
   };
 }
 
+// The port the person chose, which must be free, or the first free port from the default up.
+async function choosePort(deps: DemoDeps, name: 'DEMO_APP_PORT' | 'DEMO_MOCK_PORT', fallback: number, taken: readonly number[]): Promise<number> {
+  const chosen = chosenPort(deps.baseEnv, name);
+  if (chosen === null) return pickFreePort(fallback, deps.isPortFree, taken);
+  if (taken.includes(chosen) || !(await deps.isPortFree(chosen))) throw new DemoError(`${name} is ${chosen}, and that port is taken. Free it or choose another.`);
+  return chosen;
+}
+
 // Returns the exit code. Resolves after a signal or when the app ends by itself, with everything cleaned up.
 export async function runDemo(argv: string[], deps: DemoDeps): Promise<number> {
   const options = parseDemoArgs(argv);
@@ -375,8 +393,8 @@ export async function runDemo(argv: string[], deps: DemoDeps): Promise<number> {
   };
 
   try {
-    const appPort = await pickFreePort(DEFAULT_APP_PORT, deps.isPortFree);
-    const mockPort = await pickFreePort(DEFAULT_MOCK_PORT, deps.isPortFree, [appPort]);
+    const appPort = await choosePort(deps, 'DEMO_APP_PORT', DEFAULT_APP_PORT, []);
+    const mockPort = await choosePort(deps, 'DEMO_MOCK_PORT', DEFAULT_MOCK_PORT, [appPort]);
     tempDir = await deps.makeTempDir();
     const secrets = generateSecrets(deps.random);
     const input: DemoEnvInput = { ...secrets, appPort, mockPort, databasePath: join(tempDir, 'demo.db'), base: deps.baseEnv };
