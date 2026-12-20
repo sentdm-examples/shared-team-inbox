@@ -528,7 +528,10 @@ export class SqlOps implements StoreOps {
       if (contact) await this.attachContactFacts(thread, contact);
       await this.refreshThread(thread.id);
       const refreshed = (await this.getThread(thread.id)) as ThreadRow;
-      const reopened = created.some((item) => item.direction === 'inbound' && item.createdAt > refreshed.statusAt) && refreshed.status === 'done';
+      // A webhook gives the time of a message to the second, so a reply in the second a thread was marked done can carry a time before it.
+      // Comparing from the start of that second reopens it, and reopening is the safe mistake: a person marks it done again.
+      const doneSecond = refreshed.statusAt.slice(0, 19);
+      const reopened = created.some((item) => item.direction === 'inbound' && item.createdAt >= doneSecond) && refreshed.status === 'done';
       if (reopened) await this.db.run("UPDATE threads SET status = 'open', status_at = ? WHERE id = ?", [isoNow(), thread.id]);
       const final = (await this.getThread(thread.id)) as ThreadRow;
 

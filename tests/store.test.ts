@@ -314,6 +314,17 @@ describe('reopening', () => {
     await store.recordMessages([msg({ phone: BERT, createdAt: isoAgo(MINUTE) })]);
     assert.equal((await store.getThread(id))?.status, 'open');
   });
+
+  test('a reply in the same second as Mark done reopens it, because Sent gives times to the second', async () => {
+    const [first] = await store.recordMessages([msg({ phone: BERT, createdAt: isoAgo(DAY) })]);
+    const id = first?.thread.id as string;
+    const doneAt = '2026-12-18T12:00:00.700Z';
+    await store.setThreadStatus(id, 'done', doneAt);
+    await store.recordMessages([msg({ phone: BERT, createdAt: '2026-12-18T11:59:59.000Z', source: 'sync' })]);
+    assert.equal((await store.getThread(id))?.status, 'done', 'a message from the second before does not reopen it');
+    await store.recordMessages([msg({ phone: BERT, createdAt: '2026-12-18T12:00:00.000Z' })]);
+    assert.equal((await store.getThread(id))?.status, 'open');
+  });
 });
 
 describe('events, notes, meta and users', () => {
