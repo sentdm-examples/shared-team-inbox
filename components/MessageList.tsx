@@ -17,9 +17,17 @@ function Message({ message }: { message: MessageView }) {
     <article className={`msg ${outbound ? 'out' : 'in'}${problem ? ' problem' : ''}`} data-testid="message" data-direction={message.direction} data-status={message.status}>
       <div className="bubble">
         {message.templateName && <p className="msg-template">Template: {message.templateName}</p>}
-        {message.header && <p className="msg-header">{message.header}</p>}
-        {message.body === '' ? <p className="msg-body none">{outbound ? 'No text was recorded for this message.' : NO_TEXT}</p> : <p className="msg-body">{message.body}</p>}
-        {message.footer && <p className="msg-footer">{message.footer}</p>}
+        {message.header && (
+          <p className="msg-header" dir="auto">
+            {message.header}
+          </p>
+        )}
+        {message.body === '' ? <p className="msg-body none" dir="auto">{outbound ? 'No text was recorded for this message.' : NO_TEXT}</p> : <p className="msg-body" dir="auto">{message.body}</p>}
+        {message.footer && (
+          <p className="msg-footer" dir="auto">
+            {message.footer}
+          </p>
+        )}
         {message.buttons.length > 0 && (
           <ul className="msg-buttons" aria-label="Buttons">
             {message.buttons.map((button) => (

@@ -19,14 +19,16 @@ export function ThreadRow({ thread, selected, now }: { thread: ThreadSummary; se
       >
         <span className="row-top" aria-hidden="true">
           {unread && <span className="dot" />}
-          <span className="row-title">{thread.title}</span>
+          <span className="row-title" dir="auto">
+            {thread.title}
+          </span>
           {thread.lastMessageAt && (
             <time className="row-time" dateTime={thread.lastMessageAt} title={absoluteTime(thread.lastMessageAt)}>
               {relativeTime(thread.lastMessageAt, now)}
             </time>
           )}
         </span>
-        <span className="row-preview" aria-hidden="true">
+        <span className="row-preview" aria-hidden="true" dir="auto">
           {preview === '' ? 'No text' : `${thread.lastDirection === 'outbound' ? 'You: ' : ''}${preview}`}
         </span>
         <span className="row-meta" aria-hidden="true" title={channels}>

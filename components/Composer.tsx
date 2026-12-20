@@ -180,6 +180,7 @@ export function Composer({ detail, onSent }: { detail: ThreadDetail; onSent: (de
           <textarea
             id={ids.text}
             data-testid="reply-text"
+            dir="auto"
             value={text}
             rows={3}
             disabled={mode === 'unavailable'}

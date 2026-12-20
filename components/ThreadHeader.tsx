@@ -51,7 +51,9 @@ export function ThreadHeader({ detail, onUpdate }: { detail: ThreadDetail; onUpd
         </form>
       ) : (
         <div className="title-row">
-          <h1 className="thread-title">{detail.title}</h1>
+          <h1 className="thread-title" dir="auto">
+            {detail.title}
+          </h1>
           <button type="button" className="btn btn-ghost btn-sm" onClick={edit}>
             {detail.label ? 'Edit label' : 'Add label'}
           </button>

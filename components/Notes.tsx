@@ -60,7 +60,9 @@ export function Notes({ detail, onUpdate, now }: { detail: ThreadDetail; onUpdat
         <ul className="note-list">
           {detail.notes.map((note) => (
             <li key={note.id} className="note" data-testid="note">
-              <p className="note-text">{note.body}</p>
+              <p className="note-text" dir="auto">
+                {note.body}
+              </p>
               <p className="muted note-meta">
                 <span>{note.author.displayName}</span>
                 <time dateTime={note.createdAt} title={absoluteTime(note.createdAt)}>
@@ -87,6 +89,7 @@ export function Notes({ detail, onUpdate, now }: { detail: ThreadDetail; onUpdat
           <textarea
             id={fieldId}
             data-testid="note-text"
+            dir="auto"
             value={body}
             maxLength={MAX_NOTE}
             rows={2}
@@ -105,7 +108,11 @@ export function Notes({ detail, onUpdate, now }: { detail: ThreadDetail; onUpdat
       </div>
       <ConfirmDialog open={removing !== null} title="Delete this note?" confirmLabel="Delete note" danger pending={remove.pending} error={remove.error} onConfirm={() => void confirmRemove()} onClose={() => setRemoving(null)}>
         <p>The note is removed for everyone. This cannot be undone.</p>
-        {removing && <p className="note-text">{removing.body}</p>}
+        {removing && (
+          <p className="note-text" dir="auto">
+            {removing.body}
+          </p>
+        )}
       </ConfirmDialog>
     </details>
   );
