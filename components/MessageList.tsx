@@ -14,7 +14,7 @@ function Message({ message }: { message: MessageView }) {
   const problem = PROBLEM.has(message.status);
   const hasReason = message.reasonCode !== null || message.reason !== null;
   return (
-    <article className={`msg ${outbound ? 'out' : 'in'}${problem ? ' problem' : ''}`} data-testid="message" data-direction={message.direction} data-status={message.status}>
+    <article className={`msg ${outbound ? 'out' : 'in'}${problem ? ' problem' : ''}`} aria-label={outbound ? 'Message from your team' : 'Message from the contact'} data-testid="message" data-direction={message.direction} data-status={message.status}>
       <div className="bubble">
         {message.templateName && <p className="msg-template">Template: {message.templateName}</p>}
         {message.header && (
@@ -102,7 +102,18 @@ export function MessageList({ messages, hasOlder, loadingOlder, olderError, onLo
 
   let lastDay = '';
   return (
-    <div className="messages" ref={scroller} onScroll={onScroll} role="log" aria-label="Messages" aria-live="polite" aria-relevant="additions">
+    <div
+      className="messages"
+      ref={scroller}
+      onScroll={onScroll}
+      role="log"
+      aria-label="Messages"
+      aria-live="polite"
+      aria-relevant="additions"
+      // A region that scrolls has to be reachable with the keyboard, or a person who cannot use a pointer cannot read the older messages.
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: axe rule scrollable-region-focusable, WCAG 2.1.1
+      tabIndex={0}
+    >
       {hasOlder && (
         <div className="older">
           <button type="button" className="btn btn-ghost btn-sm" disabled={loadingOlder} onClick={onLoadOlder}>

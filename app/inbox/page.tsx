@@ -11,6 +11,7 @@ export default async function InboxPage() {
   if (!signedIn) redirect('/sign-in?next=%2Finbox');
   return (
     <div className="pane-empty">
+      <h1 className="sr-only">Inbox</h1>
       <Empty title="Select a thread">Pick a conversation from the list to read it and reply.</Empty>
     </div>
   );

@@ -4,21 +4,17 @@ import type { ThreadSummary } from '@/lib/client/types';
 import { ChannelChip } from './Pill';
 import { BlockedBadge, OptedOutBadge, WhatsAppBadge } from './ThreadBadges';
 
+// The name of the link is what it shows, read in order, so a person who says the words they see to a speech control selects the right row.
+// The unread count and the owner carry words only a screen reader hears.
 export function ThreadRow({ thread, selected, now }: { thread: ThreadSummary; selected: boolean; now: number }) {
   const unread = thread.unread > 0;
   const preview = thread.lastMessagePreview.replace(/\s+/g, ' ').trim();
   const channels = thread.channels.map((channel) => channelLabel(channel)).join(', ');
   return (
     <li>
-      <Link
-        href={`/inbox/${thread.id}`}
-        className={`thread-row${selected ? ' selected' : ''}${unread ? ' unread' : ''}`}
-        data-testid="thread-row"
-        aria-current={selected ? 'page' : undefined}
-        aria-label={`${thread.title}${unread ? `, ${thread.unread} unread` : ''}${thread.lastMessageAt ? `, ${relativeTime(thread.lastMessageAt, now)}` : ''}`}
-      >
-        <span className="row-top" aria-hidden="true">
-          {unread && <span className="dot" />}
+      <Link href={`/inbox/${thread.id}`} className={`thread-row${selected ? ' selected' : ''}${unread ? ' unread' : ''}`} data-testid="thread-row" aria-current={selected ? 'page' : undefined}>
+        <span className="row-top">
+          {unread && <span className="dot" aria-hidden="true" />}
           <span className="row-title" dir="auto">
             {thread.title}
           </span>
@@ -28,10 +24,10 @@ export function ThreadRow({ thread, selected, now }: { thread: ThreadSummary; se
             </time>
           )}
         </span>
-        <span className="row-preview" aria-hidden="true" dir="auto">
+        <span className="row-preview" dir="auto">
           {preview === '' ? 'No text' : `${thread.lastDirection === 'outbound' ? 'You: ' : ''}${preview}`}
         </span>
-        <span className="row-meta" aria-hidden="true" title={channels}>
+        <span className="row-meta" title={channels}>
           {thread.channels.map((channel) => (
             <ChannelChip key={channel} channel={channel} />
           ))}
@@ -40,10 +36,16 @@ export function ThreadRow({ thread, selected, now }: { thread: ThreadSummary; se
           {thread.blocked && <BlockedBadge />}
           {thread.status === 'done' && <span className="badge">Done</span>}
           <span className="row-spacer" />
-          {unread && <span className="count-badge">{thread.unread}</span>}
+          {unread && (
+            <span className="count-badge">
+              {thread.unread}
+              <span className="sr-only"> unread</span>
+            </span>
+          )}
           {thread.assignedTo && (
             <span className="avatar" title={`Assigned to ${thread.assignedTo.displayName}`}>
-              {initials(thread.assignedTo.displayName)}
+              <span aria-hidden="true">{initials(thread.assignedTo.displayName)}</span>
+              <span className="sr-only">Assigned to {thread.assignedTo.displayName}</span>
             </span>
           )}
         </span>

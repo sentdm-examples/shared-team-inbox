@@ -11,21 +11,23 @@
   --fg: #130f0c;
   --card: #fff;
   --muted: #6b6560;
-  --faint: #a59f97;
+  --faint: #736d68;
   --line: #f0efef;
   --line-strong: #dedcdc;
   --accent: #266df0;
+  --accent-text: #1f5fd9;
+  --on-bad: #fff;
   --accent-soft: #266df014;
   --accent-line: #266df033;
-  --good: #1a7f37;
-  --good-soft: #1a7f370d;
-  --good-line: #1a7f3733;
-  --warn: #b45309;
-  --warn-soft: #b453090d;
-  --warn-line: #b4530944;
-  --bad: #e40014;
-  --bad-soft: #e400140a;
-  --bad-line: #e4001444;
+  --good: #167232;
+  --good-soft: #1672320d;
+  --good-line: #16723233;
+  --warn: #a14a06;
+  --warn-soft: #a14a060d;
+  --warn-line: #a14a0644;
+  --bad: #c40010;
+  --bad-soft: #c400100a;
+  --bad-line: #c4001044;
   --bubble-in: #fff;
   --bubble-out: #266df0;
   --notes-bg: #fff8e6;
@@ -42,10 +44,12 @@
     --fg: #f3efec;
     --card: #1a1613;
     --muted: #a8a19a;
-    --faint: #6f6962;
+    --faint: #908a82;
     --line: #26211d;
     --line-strong: #3a342e;
     --accent: #6c9cff;
+    --accent-text: #6c9cff;
+    --on-bad: #1a0a0b;
     --accent-soft: #6c9cff1f;
     --accent-line: #6c9cff44;
     --good: #4cc16b;
@@ -98,7 +102,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: not-allowed; }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--bad); }
 input::placeholder, textarea::placeholder { color: var(--faint); }
-a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a:focus-visible, button:focus-visible, summary:focus-visible, .messages:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 main:focus { outline: none; }
 .muted { color: var(--muted); font-size: 13px; }
 .mono { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
@@ -125,6 +129,10 @@ main:focus { outline: none; }
 }
 .band::before { left: -6px; }
 .band::after { right: -6px; }
+/* The corner marks sit on the border of the frame. Where the frame fills the screen they would stick out of it and widen the page. */
+@media (max-width: 1140px) {
+  .band::before, .band::after { display: none; }
+}
 
 /* Header */
 .topbar { position: sticky; top: 0; z-index: 30; flex: none; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
@@ -162,7 +170,7 @@ h2 { font-size: 17px; font-weight: 500; letter-spacing: -0.015em; }
 .btn-ghost { border-color: var(--line-strong); background: var(--card); color: var(--fg); }
 .btn-ghost:hover:not(:disabled) { border-color: var(--fg); }
 .btn-ghost:disabled { opacity: 0.45; }
-.btn-danger-solid { background: var(--bad); color: #fff; }
+.btn-danger-solid { background: var(--bad); color: var(--on-bad); }
 .btn-danger-solid:hover:not(:disabled) { opacity: 0.85; }
 .btn-danger-solid:disabled { opacity: 0.45; }
 .btn-sm { padding: 6px 14px; font-size: 13px; }
@@ -212,7 +220,7 @@ legend { padding: 0; font-size: 13px; font-weight: 500; }
 .pill.good { color: var(--good); border-color: var(--good-line); background: var(--good-soft); }
 .pill.warn { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
 .pill.bad { color: var(--bg); border-color: var(--fg); background: var(--fg); }
-.pill.info { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.pill.info { color: var(--accent-text); border-color: var(--accent-line); background: var(--accent-soft); }
 .chan { display: inline-block; padding: 0 7px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--muted); font: 600 10.5px/1.7 var(--mono); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
 .chan-whatsapp { color: var(--good); border-color: var(--good-line); }
 .chan-rcs { color: var(--accent); border-color: var(--accent-line); }
@@ -235,7 +243,7 @@ legend { padding: 0; font-size: 13px; font-weight: 500; }
 .check-icon { display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--line-strong); border-radius: 50%; font: 600 14px/1 var(--mono); }
 .check-item.done .check-icon { border-color: var(--good); background: var(--good); color: var(--bg); }
 .check-item.warn .check-icon { border-color: var(--warn); color: var(--warn); }
-.check-item.todo .check-icon { border-color: var(--bad); background: var(--bad); color: #fff; }
+.check-item.todo .check-icon { border-color: var(--bad); background: var(--bad); color: var(--on-bad); }
 .check-body { display: grid; gap: 4px; min-width: 0; }
 .check-body strong { font-weight: 500; }
 .check-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -282,7 +290,7 @@ dialog::backdrop { background: var(--scrim); backdrop-filter: blur(3px); }
 .filter { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 5px 11px; border-radius: 999px; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background 0.2s, color 0.2s; }
 .filter:hover { color: var(--fg); }
 .filter[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-.filter .count { font: 500 11px/1.4 var(--mono); opacity: 0.75; font-variant-numeric: tabular-nums; }
+.filter .count { font: 500 11px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
 .list-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .list-search select { width: auto; max-width: 140px; }
 .list-sync { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
