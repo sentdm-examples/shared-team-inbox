@@ -181,10 +181,27 @@ describe('who may reply', () => {
 
   test('two people taking a free thread at once: one wins, one gets 409', async () => {
     const id = await thread('+12125550178', [whatsappIn('+12125550178', HOUR)]);
-    const [a, b] = await Promise.all([app.post(`/api/threads/${id}/assign`, { assignTo: ana.id }, ana.cookie), app.post(`/api/threads/${id}/assign`, { assignTo: ben.id }, ben.cookie)]);
+    // The browser sends what it saw as expectedAssignee, so the one that lost is told the thread changed hands, never that it is not allowed.
+    const [a, b] = await Promise.all([
+      app.post(`/api/threads/${id}/assign`, { assignTo: ana.id, expectedAssignee: null }, ana.cookie),
+      app.post(`/api/threads/${id}/assign`, { assignTo: ben.id, expectedAssignee: null }, ben.cookie),
+    ]);
     assert.equal([a, b].filter((r) => r.status === 200).length, 1);
     const loser = [a, b].find((r) => r.status !== 200);
-    assert.ok([403, 409].includes(loser?.status ?? 0));
+    assert.equal(loser?.status, 409);
+    assert.equal(loser?.body.code, 'assignee_changed');
+  });
+
+  test('a take that arrives after another take is a 409 and not a 403, because the person acted on a stale screen', async () => {
+    const id = await thread('+12125550193', [whatsappIn('+12125550193', HOUR)]);
+    assert.equal((await app.post(`/api/threads/${id}/assign`, { assignTo: ana.id, expectedAssignee: null }, ana.cookie)).status, 200);
+    const late = await app.post(`/api/threads/${id}/assign`, { assignTo: ben.id, expectedAssignee: null }, ben.cookie);
+    assert.equal(late.status, 409);
+    assert.equal(late.body.code, 'assignee_changed');
+    // Without an expectation the request is judged on what the thread is now.
+    const blind = await app.post(`/api/threads/${id}/assign`, { assignTo: ben.id }, ben.cookie);
+    assert.equal(blind.status, 403);
+    assert.equal(blind.body.code, 'not_allowed');
   });
 
   test('a stale expectation is a 409', async () => {

@@ -209,6 +209,8 @@ export function createInbox(deps: InboxDeps): Inbox {
         const person = await store.getUser(target);
         if (!person?.active) throw new ApiError(400, 'That person does not exist or is no longer active.', { code: 'unknown_user' });
       }
+      // The person acted on what their screen showed. When the thread has changed hands since, that is the answer, whatever they may do now.
+      if (expected !== thread.assignedTo) throw new ApiError(409, 'The thread changed hands. Open it again.', { code: 'assignee_changed' });
       // An agent takes a free thread, or lets go of or hands over one they hold. An admin may do any of it.
       const takes = thread.assignedTo === null && target === user.id;
       const holds = thread.assignedTo === user.id;
