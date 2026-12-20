@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
+import { SENT_MAX_RETRIES, SENT_TIMEOUT_MS } from '../src/bootstrap';
 import { ConfigError, configWarnings, loadConfig, VERCEL_DATABASE_MESSAGE } from '../src/config';
 
 const valid = { SENT_DM_API_KEY: 'k', ADMIN_PASSWORD: 'a-long-enough-passphrase', SESSION_SECRET: 's'.repeat(40) };
@@ -101,5 +103,15 @@ describe('loadConfig', () => {
     const warnings = configWarnings({ webhookSecrets: [], adminPassword: 'short-pass', publicBaseUrl: '' });
     assert.equal(warnings.length, 3);
     assert.equal(configWarnings({ webhookSecrets: ['x'], adminPassword: 'x'.repeat(12), publicBaseUrl: 'https://a.example' }).length, 0);
+  });
+});
+
+describe('how long a request waits for Sent', () => {
+  test('every try of a request, and the pauses between them, fit inside the time the host gives the route', () => {
+    const route = readFileSync(new URL('../app/api/[...path]/route.ts', import.meta.url), 'utf8');
+    const allowedMs = Number(/maxDuration = (\d+)/.exec(route)?.[1]) * 1000;
+    assert.ok(allowedMs > 0, 'the route sets maxDuration');
+    const pausesMs = SENT_MAX_RETRIES * 1000;
+    assert.ok(SENT_TIMEOUT_MS * (SENT_MAX_RETRIES + 1) + pausesMs < allowedMs, `${SENT_TIMEOUT_MS} ms for ${SENT_MAX_RETRIES + 1} tries does not fit in ${allowedMs} ms`);
   });
 });

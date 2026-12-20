@@ -12,6 +12,13 @@ import { createSyncer, type Syncer } from './sync';
 import { createUsers, type Users } from './users';
 import { createWebhook } from './webhook';
 
+// A reply waits for Sent, and the host gives the route 30 seconds (maxDuration in app/api/[...path]/route.ts). One try may take 10 seconds
+// and the client makes at most two, so a send that Sent never answers ends in about 21 seconds, with an error, and the person can send again:
+// the request id is the idempotency key, so Sent answers with the message it already took. With the client's own defaults, 15 seconds and two
+// retries, it took up to 47 seconds and the host stopped the route first.
+export const SENT_TIMEOUT_MS = 10_000;
+export const SENT_MAX_RETRIES = 1;
+
 export class StartupError extends Error {}
 
 export interface Runtime {
@@ -58,7 +65,7 @@ export async function createRuntime(env: NodeJS.ProcessEnv = process.env): Promi
 
   for (const notice of startupNotices(config)) console.warn(notice);
 
-  const sent = createSent(config, new SentDm({ apiKey: env.SENT_DM_API_KEY, timeout: 15_000 }));
+  const sent = createSent(config, new SentDm({ apiKey: env.SENT_DM_API_KEY, timeout: SENT_TIMEOUT_MS, maxRetries: SENT_MAX_RETRIES }));
   const now = Date.now;
   const users = createUsers({ store, now });
   if (await users.seedAdmin(config)) console.warn(`Created the first admin account "${config.adminUsername}" from ADMIN_PASSWORD. Change the password after the first sign in.`);
