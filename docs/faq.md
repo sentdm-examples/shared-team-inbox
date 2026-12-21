@@ -6,7 +6,7 @@ Questions in the words developers type. [Limitations](limitations.md) lists what
 
 **Can I build a shared inbox for SMS and WhatsApp with Sent?**
 
-Yes, and RCS too. This repository is one: a Next.js and TypeScript app where a team reads and replies to messages on one thread per phone number. It reads `GET /v3/conversations`, receives `message.received` and the status events by webhook, and sends replies with `POST /v3/messages`. It has not been run against a real Sent account sending or receiving, only against reads and an offline mock ([going live](going-live.md#what-was-checked)).
+Yes, and RCS too. This repository is one: a Next.js and TypeScript app where a team reads and replies to messages on one thread per phone number. It reads `GET /v3/conversations`, receives `message.received` and the status events by webhook, and sends replies with `POST /v3/messages`. On 2026-12-21 it sent and received real SMS and sent a WhatsApp template against a Sent test account with one handset, and it has not been run with a real RCS agent ([going live](going-live.md#what-was-checked)).
 
 **How do threads work across channels?**
 

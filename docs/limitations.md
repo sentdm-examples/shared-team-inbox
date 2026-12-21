@@ -53,17 +53,14 @@ The sandbox, sender profile and polling runs used the production build of the ap
 
 ## What was not observed
 
-- A closed WhatsApp 24 hour window and the template only reply on real Sent, in a run with a log. It needs an inbound WhatsApp message, and Sent has not recorded one for this account (see the WhatsApp inbound row above). Against the offline mock these are exercised by `e2e/tests/reply.spec.ts` ("a closed WhatsApp window asks for a template, which is filled in and sent" and "free text on a window that is closed is refused by the server, and the form switches to a template") and `e2e/tests/seeded.spec.ts` ("Priya Raman: the window is closed, only a template is offered, and the failed send says why"). The maintainer reports having tested it by hand.
-- A real blocked send, in a run with a log. `CONVERSATION_TEMPLATE_REQUIRED` stays a finding of the mock and the documentation. The reason texts in [the blocked page](how-do-i-show-why-a-message-was-blocked.md) are from history that already existed at Sent. Against the mock, `e2e/tests/blocked.spec.ts` covers the reason, the Blocked filter and Mark handled for `CONVERSATION_TEMPLATE_REQUIRED`, `WHATSAPP_TEMPLATE_REQUIRED` and `BUSINESS_004`, and a send that Sent refuses outright.
-- A real template variable validation error.
-- A send as a sender profile, and a polling measurement on an account larger than 27 contacts.
-- The three steps the live checklist run skipped: the WhatsApp window indicator, the WhatsApp template reply on a closed window and a blocked send. The two WhatsApp steps cannot run live until Sent records inbound WhatsApp for this account. To close that, ask Sent to confirm WhatsApp inbound for the sender, or use an own WhatsApp Business sender. The blocked send needs a second number the owner owns, because the guard allows one recipient. The maintainer reports having tested the WhatsApp window and a blocked send by hand (see the README), so they are covered by that hand test and by the offline Playwright tests named above, and skipped by the script.
-- Retries of a webhook by Sent, and the account being turned off after an hour of failures.
-- A deploy of this repository to Render or Vercel in a run with a log.
-- RCS delivery and MMS. The account has no RCS agent, and its 217 messages are SMS and WhatsApp. To close it, register an RCS agent with Sent (carrier review) and run the steps of [try-it-live](try-it-live.md) with an RCS capable handset. The app handles RCS only as documented and as tested offline (`e2e/tests/reply.spec.ts`, "an RCS thread is answered on RCS").
-- Browser tests run on Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested in the automated suite. A screen reader and Safari on an iPhone were not part of any recorded run.
+- Sent did not record inbound WhatsApp from the test handset, reason unknown. So a closed WhatsApp window and the template only reply were not run against real Sent, and the live checklist skipped its two WhatsApp steps. Against the offline mock, `e2e/tests/reply.spec.ts` ("a closed WhatsApp window asks for a template, which is filled in and sent" and "free text on a window that is closed is refused by the server, and the form switches to a template") and `e2e/tests/seeded.spec.ts` ("Priya Raman: the window is closed, only a template is offered, and the failed send says why") cover it.
+- A real blocked send was not run, and the live checklist skipped that step. `CONVERSATION_TEMPLATE_REQUIRED` stays a finding of the mock and the documentation, and the reason texts in [the blocked page](how-do-i-show-why-a-message-was-blocked.md) are from history that already existed at Sent. Against the mock, `e2e/tests/blocked.spec.ts` covers the reason, the Blocked filter and Mark handled for `CONVERSATION_TEMPLATE_REQUIRED`, `WHATSAPP_TEMPLATE_REQUIRED` and `BUSINESS_004`, and a send that Sent refuses outright.
+- A real template variable validation error, and a send as a sender profile, were not run. Polling was measured on an account of 27 contacts only.
+- Retries of a webhook by Sent, and the account being turned off after an hour of failures, were not observed.
+- Not tested: RCS and MMS (the account has no RCS agent, and its 217 messages are SMS and WhatsApp; the offline test `e2e/tests/reply.spec.ts`, "an RCS thread is answered on RCS", covers the app side), a screen reader, Safari on an iPhone, Firefox, and the Vercel and Render buttons (they work only after the pull request is merged).
+- The browser tests run on Chrome (Chromium) only, by the owner's decision.
 
-[Going live](going-live.md) lists the checks that close these gaps and the order to run them in.
+[Going live](going-live.md) lists the checks to run on your own account.
 
 ## Product limits
 

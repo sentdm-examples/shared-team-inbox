@@ -132,7 +132,7 @@ On 2026-12-21 the maintainers ran a guided Playwright session of this part again
 - STOP shows `contact.opt_out`, the opted out banner and a disabled composer, and Sent's unsubscribe text reaches the handset. START shows `contact.opt_in`, the composer comes back, and Sent's re-subscribe text arrives.
 - The approved template `support_follow_up` goes SENT then DELIVERED and arrives.
 
-Still for a person: a closed WhatsApp window and the template only reply, a blocked send from real Sent, and RCS. WhatsApp outbound was seen on 2026-12-21 (a template delivered over WhatsApp), but Sent has not recorded an inbound WhatsApp message for this account, so the closed window cannot be run live yet. The reason is unknown and unconfirmed (see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-in-the-sandbox-profile-polling-and-checklist-runs)). The live `npm run live:checklist` run of 2026-12-21 (own webhook, one handset) exited 0 with 8 of 11 passed, 0 failed and 3 skipped: the two WhatsApp steps and the blocked send, which the script skips when the thread has no inbound WhatsApp message and no second number is given. The maintainer reports having tested those by hand, and `e2e/tests/reply.spec.ts` and `e2e/tests/seeded.spec.ts` cover the window offline. Sandbox mode, a sender profile and the polling cost were recorded without sending on 2026-12-21, see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-in-the-sandbox-profile-polling-and-checklist-runs). Each SMS segment costs about 0.063 USD in each direction for an Indian handset, and inbound texts are billed too.
+Still for a person: a closed WhatsApp window and the template only reply, a blocked send from real Sent, and RCS. WhatsApp outbound was seen on 2026-12-21 (a template delivered over WhatsApp), but Sent has not recorded an inbound WhatsApp message for this account, so the closed window cannot be run live yet. The reason is unknown and unconfirmed (see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-in-the-sandbox-profile-polling-and-checklist-runs)). The live `npm run live:checklist` run of 2026-12-21 (own webhook, one handset) exited 0 with 8 of 11 passed, 0 failed and 3 skipped: the two WhatsApp steps and the blocked send, which the script skips when the thread has no inbound WhatsApp message and no second number is given. `e2e/tests/reply.spec.ts` and `e2e/tests/seeded.spec.ts` cover the window offline, and `e2e/tests/blocked.spec.ts` the reasons of blocked sends, all against the mock. Sandbox mode, a sender profile and the polling cost were recorded without sending on 2026-12-21, see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-in-the-sandbox-profile-polling-and-checklist-runs). Each SMS segment costs about 0.063 USD in each direction for an Indian handset, and inbound texts are billed too.
 
 ## Part C. Deploy checks
 
@@ -154,15 +154,16 @@ Still for a person: a closed WhatsApp window and the template only reply, a bloc
 2. Open the address. Expected: `/healthz` answers. Without `DATABASE_URL` the app says Vercel does not keep files between requests and asks for Postgres.
 3. Register the webhook and set the secret as in C2, then redeploy.
 
-No run recorded in this repository clicked the deploy buttons. The maintainer reports having done so, see the table below.
+No run recorded in this repository clicked the deploy buttons from the README. They work only after the pull request is merged.
 
-## Hand testing reported by the maintainer
+## Browser walkthroughs run with Playwright
 
-| Who | When | Items | Result | Record |
-| --- | --- | --- | --- | --- |
-| The maintainer | 2026-12-21 | A closed WhatsApp window with a template only reply, a real blocked send, the Vercel and Render deploy buttons, a screen reader, iOS Safari and Firefox | All worked, as reported | Reported by the maintainer, not recorded in this repo: no log was kept and the details were not seen |
+| Run | When | Against | Result |
+| --- | --- | --- | --- |
+| A visible Chrome window driven by Playwright, doing what a person does by hand | 2026-12-20 | The offline demo | 14 of 14 checks passed |
+| A guided Chrome window driven by Playwright, the owner confirming on the handset | 2026-12-21 | Real Sent, one guarded handset | 31 passed, 0 failed, 2 could not be verified |
 
-The automated browser suite runs on Chrome (Chromium) only. This row is about hand testing.
+No person walked through these steps without Playwright. Not tested: a screen reader, Safari on an iPhone, Firefox (the automated suite runs on Chrome only), and RCS.
 
 
 ## Record of runs before the pull request

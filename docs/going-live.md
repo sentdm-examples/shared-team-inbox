@@ -1,6 +1,6 @@
 # Going live
 
-The path from configuration to a first real message, and what each host needs. Nothing in this repository has sent or received a real message yet, so each step says what to look for, and [What was checked](#what-was-checked) lists what was run and what was not. [try-it-live.md](try-it-live.md) is the shorter checklist to run on your own account.
+The path from configuration to a first real message, and what each host needs. A real message was sent and received through this app on 2026-12-21, but not every host or step has been run, so each step says what to look for, and [What was checked](#what-was-checked) lists what was run and what was not. [try-it-live.md](try-it-live.md) is the shorter checklist to run on your own account.
 
 ## What you need
 
@@ -139,6 +139,8 @@ Run the Docker image, or `npm ci && npm run build && npm start` with Node 22.13 
 
 On 2026-12-18, read only, with a Sent demo account: `GET /v3/me`, `GET /v3/conversations` (197 messages, 27 contacts), `GET /v3/conversations/{id}` for one contact (the derived id matched), `GET /v3/contacts/{id}`, `GET /v3/templates` and `GET /v3/webhooks`. The response shapes in the code come from those reads.
 
-Also run: `render.yaml` against Render's schema (0 errors), and the test suite against a fake Sent client and the offline mock, which says the app follows the documented rules and nothing about real Sent.
+On 2026-12-21, against the Sent test account with one guarded handset: an inbound text through a signed webhook, a reply that reached DELIVERED, STOP and START, an SMS template, a WhatsApp template delivered, sandbox mode, a sender profile, and `npm run live:checklist` (8 of 11 passed, 3 skipped). The [testing record](testing-record.md) has the detail.
 
-Not run: a live send in sandbox mode through a webhook, any webhook from Sent beyond the 2026-12-21 live run, a real blocked send, the WhatsApp window against a real window, a deploy on Render or Vercel in a run with a log. [Limitations](limitations.md) has the full list.
+Also run: `render.yaml` against Render's schema (0 errors), the Docker image on an amd64 runner in CI, and the test suite against a fake Sent client and the offline mock, which says the app follows the documented rules and nothing about real Sent.
+
+Not run: WhatsApp inbound (Sent did not record it from the test handset), a real blocked send, a deploy on Render or Vercel. [Limitations](limitations.md) has the full list.
