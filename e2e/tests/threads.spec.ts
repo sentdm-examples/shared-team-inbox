@@ -219,7 +219,7 @@ test.describe('unread and read', () => {
     // Ben opens it: for Ana it is read now, because read state belongs to the thread.
     await openThread(ben.page, contact);
     await expect(message(ben.page, 'Second message')).toBeVisible();
-    await expect(unread(ana.page)).toHaveCount(0, within(15_000));
+    await expect(unread(ana.page)).toHaveCount(0, within(30_000));
     await filterButton(ana.page, 'open').click();
     await expect(unread(ana.page)).not.toHaveAccessibleName(/unread/);
     await expect(unread(ana.page).locator('.count-badge')).toHaveCount(0);

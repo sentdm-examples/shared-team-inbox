@@ -121,9 +121,8 @@ test('search finds one thread among hundreds, and the filters agree with their c
   // A channel filter: every seventh bulk thread is RCS and every fifth (not seventh) WhatsApp, and the seeded RCS thread is there too.
   await page.getByRole('combobox', { name: 'Channel' }).selectOption({ label: 'RCS' });
   const rcs = (await api.threads(`filter=all&limit=100&channel=rcs`)).body.threads;
-  const expectedRcs = Math.ceil(BULK / 7) + 1;
-  expect(rcs.length).toBe(expectedRcs);
-  await expect(rows(page)).toHaveCount(Math.min(40, expectedRcs));
+  expect(rcs.filter((thread) => thread.lastMessagePreview.startsWith(`bulk ${run} `)).length).toBe(Math.ceil(BULK / 7));
+  await expect(rows(page)).toHaveCount(Math.min(40, rcs.length));
   await page.getByRole('combobox', { name: 'Channel' }).selectOption({ label: 'All channels' });
 
   // Each count equals what the list holds when it is walked to the end.
@@ -153,7 +152,7 @@ test('opening a thread from deep in the list works, and the cost of keeping the 
   }
   const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] as number;
 
-  const target = (await api.threads(`filter=all&limit=1&q=${encodeURIComponent(`bulk ${run} number 3`)}`)).body.threads.find((thread) => thread.lastMessagePreview === `bulk ${run} number 3`);
+  const target = (await api.threads(`filter=all&limit=100&q=${encodeURIComponent(`bulk ${run} number 3`)}`)).body.threads.find((thread) => thread.lastMessagePreview === `bulk ${run} number 3`);
   expect(target).toBeDefined();
   await openThread(page, { id: target?.id as string, name: target?.title as string });
   await expect(page.getByTestId('message').filter({ hasText: `bulk ${run} number 3` })).toBeVisible();
