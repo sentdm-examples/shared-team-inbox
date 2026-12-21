@@ -35,8 +35,8 @@ This closes a real send, a real webhook delivery with its signature, real delive
 
 ## What was not observed
 
-- A closed WhatsApp 24 hour window and the template only reply on real Sent. The run needed a contact whose last WhatsApp message is older than 24 hours and used SMS only. WhatsApp was not used at all.
-- A real blocked send. `CONVERSATION_TEMPLATE_REQUIRED` stays a finding of the mock and the documentation. The reason texts in [the blocked page](how-do-i-show-why-a-message-was-blocked.md) are from history that already existed at Sent.
+- A closed WhatsApp 24 hour window and the template only reply on real Sent. The run needed a contact whose last WhatsApp message is older than 24 hours and used SMS only. WhatsApp was not used at all. Against the offline mock these are exercised by `e2e/tests/reply.spec.ts` ("a closed WhatsApp window asks for a template, which is filled in and sent" and "free text on a window that is closed is refused by the server, and the form switches to a template") and `e2e/tests/seeded.spec.ts`.
+- A real blocked send. `CONVERSATION_TEMPLATE_REQUIRED` stays a finding of the mock and the documentation. The reason texts in [the blocked page](how-do-i-show-why-a-message-was-blocked.md) are from history that already existed at Sent. Against the mock, `e2e/tests/blocked.spec.ts` covers the reason, the Blocked filter and Mark handled for `CONVERSATION_TEMPLATE_REQUIRED`, `WHATSAPP_TEMPLATE_REQUIRED` and `BUSINESS_004`, and a send that Sent refuses outright.
 - A real template variable validation error, and a send in sandbox mode.
 - The polling cost against real Sent at scale. The numbers below are from the offline mock.
 - `npm run live:checklist` against a live account.
