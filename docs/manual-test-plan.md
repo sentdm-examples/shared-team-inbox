@@ -132,7 +132,7 @@ On 2026-12-21 the maintainers ran a guided Playwright session of this part again
 - STOP shows `contact.opt_out`, the opted out banner and a disabled composer, and Sent's unsubscribe text reaches the handset. START shows `contact.opt_in`, the composer comes back, and Sent's re-subscribe text arrives.
 - The approved template `support_follow_up` goes SENT then DELIVERED and arrives.
 
-Still for a person: a closed WhatsApp window and the template only reply (it needs a contact whose last WhatsApp message is older than 24 hours), WhatsApp at all, a blocked send from real Sent, RCS, `npm run live:checklist`, and the polling cost against real Sent at scale. Each SMS segment costs about 0.063 USD in each direction for an Indian handset, and inbound texts are billed too.
+Still for a person: a closed WhatsApp window and the template only reply (it needs a contact whose last WhatsApp message is older than 24 hours), WhatsApp at all, a blocked send from real Sent, RCS and a full `npm run live:checklist` pass (it needs a registered webhook and a live reply). Sandbox mode, a sender profile, the polling cost and a partial checklist run were recorded without sending on 2026-12-21, see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-without-sending). Each SMS segment costs about 0.063 USD in each direction for an Indian handset, and inbound texts are billed too.
 
 ## Part C. Deploy checks
 

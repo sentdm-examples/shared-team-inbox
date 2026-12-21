@@ -2,7 +2,7 @@
 
 Run the app on your computer, give Sent a public address for it, and text your Sent number from your own phone. This guide takes you from nothing to a checked result. It counts only the steps, not the wait for a Sent account, a sender registration or a template review.
 
-**The steps of this guide were not followed one by one by the maintainers, and `npm run live:checklist` was not run.** What was observed: on 2026-12-18 with a demo account, read only calls (`GET /v3/me`, `GET /v3/conversations`, `GET /v3/conversations/{id}`, `GET /v3/contacts/{id}`, `GET /v3/templates` and `GET /v3/webhooks`), and on 2026-12-21 a guided live run with one real handset that sent and received through the Sent test account (see [what a real run showed](#what-a-real-run-showed)). Whatever that run did not cover, such as a closed WhatsApp window or a blocked send, is written from Sent's documentation and from this repository's tests against the offline mock. Report what differs.
+**The steps of this guide were not followed one by one by the maintainers.** `npm run live:checklist` was run once on 2026-12-21 against the Sent test account without a webhook and without a live reply, so it passed 4 of 11 steps, as [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-without-sending) records. What was observed: on 2026-12-18 with a demo account, read only calls (`GET /v3/me`, `GET /v3/conversations`, `GET /v3/conversations/{id}`, `GET /v3/contacts/{id}`, `GET /v3/templates` and `GET /v3/webhooks`), and on 2026-12-21 a guided live run with one real handset that sent and received through the Sent test account (see [what a real run showed](#what-a-real-run-showed)). Whatever that run did not cover, such as a closed WhatsApp window or a blocked send, is written from Sent's documentation and from this repository's tests against the offline mock. Report what differs.
 
 When you finish you will have exchanged real texts in both directions, seen the thread, the delivery status, the WhatsApp window and the note on the page, and run `npm run live:checklist`, which prints PASS, FAIL or SKIP for each step from what the app stored. [Clean up](#clean-up) removes what you created.
 
@@ -169,7 +169,7 @@ On 2026-12-21 a guided Playwright run (a Chrome window, the app on a local machi
 - **A template.** The approved template `support_follow_up` went SENT then DELIVERED and arrived by SMS.
 - **Cost.** About 0.063 USD per SMS segment in each direction through Sent for an Indian handset. The 7 messages of the run (3 inbound, 4 outbound) cost 0.441 USD. Inbound texts are billed too, so budget for both directions.
 
-Not seen in that run: a closed WhatsApp 24 hour window and the template only reply (it needs a contact whose last WhatsApp message is older than 24 hours), WhatsApp at all, a blocked send from real Sent, RCS, and the polling cost against real Sent at scale.
+Not seen in that run: a closed WhatsApp 24 hour window and the template only reply (it needs a contact whose last WhatsApp message is older than 24 hours), WhatsApp at all, a blocked send from real Sent and RCS.
 
 ## What was and was not observed
 
@@ -177,4 +177,4 @@ Observed on 2026-12-18, read only, with a demo account: the shapes of `GET /v3/m
 
 Observed on 2026-12-21, live, SMS, one handset: the webhook registered with `npm run setup:webhook` (it created one webhook for that run's address, the app answered `/healthz` through the tunnel, and the setup page showed "Webhook at Sent: Active, subscribed to message and contact events"), a message to and from a handset, a real signed webhook, delivery statuses up to DELIVERED, a template send, and STOP and START on a real contact (above).
 
-Not observed: `npm run live:checklist` against a live account, WhatsApp, the 24 hour window on a real contact, a blocked send, and what the deploy buttons produce. The "you should see" column above describes what the code should do. Report what you see.
+Not observed in a run with a log: a full `npm run live:checklist` pass, WhatsApp, the 24 hour window on a real contact, a blocked send, and what the deploy buttons produce. The "you should see" column above describes what the code should do. Report what you see.

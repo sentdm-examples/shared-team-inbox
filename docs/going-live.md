@@ -88,7 +88,7 @@ docker run -p 3000:3000 --env-file .env -v inbox-data:/app/data shared-team-inbo
 
 `--env-file` reads the variables from `.env` without quotes, which `npm run init` writes. The volume keeps the SQLite file in `/app/data`. Leave it out and set `DATABASE_URL` to use Postgres. The image has two stages: the build stage runs `npm run build`, and the final stage holds Next.js's standalone output and runs as the `node` user. The entrypoint makes `/app/data` writable by `node` and then drops root. `RUN chmod -R a+rX /app` makes every file readable even when the checkout has files that only their owner can read, because `COPY` keeps modes, and `tests/deploy.test.ts` pins its place after the last `COPY`. The image checks `/healthz` every 30 seconds.
 
-Not observed: a build or a run of this image. The same Dockerfile pattern was built and run on arm64 and, under emulation, on amd64 for the sibling repository `multi-tenant-voice-starter`, but this repository's image has not been built here.
+Not observed here: a run of the amd64 image outside CI. The `docker (amd64)` job builds and starts it on every push.
 
 ### Render
 
@@ -141,4 +141,4 @@ On 2026-12-18, read only, with a Sent demo account: `GET /v3/me`, `GET /v3/conve
 
 Also run: `render.yaml` against Render's schema (0 errors), and the test suite against a fake Sent client and the offline mock, which says the app follows the documented rules and nothing about real Sent.
 
-Not run: any send, sandbox or live. Any webhook from Sent, and its real signature. A template send. A real blocked send. The WhatsApp window against a real window. A deploy on Render or Vercel. The Docker image of this repository, on arm64 or amd64. [Limitations](limitations.md) has the full list.
+Not run: a live send in sandbox mode through a webhook, any webhook from Sent beyond the 2026-12-21 live run, a real blocked send, the WhatsApp window against a real window, a deploy on Render or Vercel in a run with a log. [Limitations](limitations.md) has the full list.

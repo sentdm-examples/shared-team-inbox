@@ -33,18 +33,32 @@ On 2026-12-21 a guided Playwright run (a Chrome window, the app on a local machi
 
 This closes a real send, a real webhook delivery with its signature, real delivery receipts, STOP and START on a carrier path, and a staff reply arriving on a handset, for SMS and one handset.
 
+## What was observed on 2026-12-21 against real Sent without sending
+
+These runs used the production build of the app on a local machine, the Sent test account (217 messages of 27 contacts, which is a small account) and `SENT_SANDBOX=true`. Every request of the app went through a local counting proxy that refused anything except GET and a sandbox send to the one allowed handset. No webhook was registered or changed, and no text was sent or received.
+
+| Item | What was seen |
+| --- | --- |
+| Sandbox mode | A reply typed in the inbox for the handset's thread went to `POST /v3/messages` with `sandbox` true and channel `sms`. Sent answered 202 with status `QUEUED` and a message id, and the app showed the message as SIMULATED. `GET /v3/conversations` held 217 messages before and 217 after, with the same newest time, so nothing was created. A direct sandbox request on `sms` and one on `rcs` also answered 202, and the count stayed at 217. |
+| Sender profile | With `SENT_PROFILE_ID` set to the account's Default Profile (status approved), every request carried `x-profile-id` and every one answered 200: `GET /v3/conversations` (0 threads in the inbox, and 0 messages when read directly as that profile, against 217 for the organization) and `GET /v3/templates` (3 templates). A send as a profile was not tried. |
+| Polling cost, one tab open for 3.00 minutes | 3 requests to Sent, so 1 a minute: one `GET /v3/conversations` of the first page (about 80 KB), answered in a median of 577 ms (p95 586 ms). The app reads Sent at most once every `SYNC_INTERVAL_SECONDS` (60), and a poll with nothing new stops at the first page. At that rate one visible tab costs 1,440 requests and about 115 MB a day from Sent. The browser made 19.3 requests a minute to the app. |
+| Polling cost, same tab hidden for 3.00 minutes | 0 requests to Sent and 0 from the browser. The tab was hidden by overriding `document.visibilityState` in headless Chromium, not by a real background tab. |
+| Cost at scale | The account is small. The first load read 3 pages of 100 messages in 3 requests, 466 to 610 ms each. The 524 thread measurement of `e2e/tests/many.exclusive.spec.ts` ran against the offline mock. A 5,000 thread inbox was not measured on either. |
+| `npm run live:checklist` | It only reads. Run against this app and the handset's thread it caused 1 `GET /v3/conversations` and 1 `GET /v3/me`. Result: 4 of 11 passed, 4 failed, 3 skipped, exit code 1. The conversation id, STOP, START and take and release steps passed. The failures describe this setup and not the app: no webhook was registered (setup items open, and the 21 inbound texts came from reading, not from a webhook), the reply was SIMULATED because sandbox was on, and no note was added. The skips were the two WhatsApp steps (no inbound WhatsApp message on the thread) and the blocked send (no second number given). A full pass needs the guided session of 2026-12-21 with a webhook, which was not repeated. |
+| RCS | `GET /v3/me` says RCS is not configured on this account. A sandbox send on `rcs` is accepted, but that only validates the request. Sent's API has an endpoint to add an RCS agent, and it asks for an order form that goes through carrier review. |
+| Docker on amd64 | The `docker (amd64)` job of CI builds the image on an `ubuntu-latest` runner, starts a container, waits for it to be healthy, checks that `uname -m` inside it says `x86_64`, that `/healthz` answers and that `/sign-in` answers 200, then stops it. It is green in run 50761770650 on head 2af3a4e. |
+
 ## What was not observed
 
-- A closed WhatsApp 24 hour window and the template only reply on real Sent. The run needed a contact whose last WhatsApp message is older than 24 hours and used SMS only. WhatsApp was not used at all. Against the offline mock these are exercised by `e2e/tests/reply.spec.ts` ("a closed WhatsApp window asks for a template, which is filled in and sent" and "free text on a window that is closed is refused by the server, and the form switches to a template") and `e2e/tests/seeded.spec.ts`.
-- A real blocked send. `CONVERSATION_TEMPLATE_REQUIRED` stays a finding of the mock and the documentation. The reason texts in [the blocked page](how-do-i-show-why-a-message-was-blocked.md) are from history that already existed at Sent. Against the mock, `e2e/tests/blocked.spec.ts` covers the reason, the Blocked filter and Mark handled for `CONVERSATION_TEMPLATE_REQUIRED`, `WHATSAPP_TEMPLATE_REQUIRED` and `BUSINESS_004`, and a send that Sent refuses outright.
-- A real template variable validation error, and a send in sandbox mode.
-- The polling cost against real Sent at scale. The numbers below are from the offline mock.
-- `npm run live:checklist` against a live account.
+- A closed WhatsApp 24 hour window and the template only reply on real Sent, in a run with a log. The run needed a contact whose last WhatsApp message is older than 24 hours and used SMS only. Against the offline mock these are exercised by `e2e/tests/reply.spec.ts` ("a closed WhatsApp window asks for a template, which is filled in and sent" and "free text on a window that is closed is refused by the server, and the form switches to a template") and `e2e/tests/seeded.spec.ts`.
+- A real blocked send, in a run with a log. `CONVERSATION_TEMPLATE_REQUIRED` stays a finding of the mock and the documentation. The reason texts in [the blocked page](how-do-i-show-why-a-message-was-blocked.md) are from history that already existed at Sent. Against the mock, `e2e/tests/blocked.spec.ts` covers the reason, the Blocked filter and Mark handled for `CONVERSATION_TEMPLATE_REQUIRED`, `WHATSAPP_TEMPLATE_REQUIRED` and `BUSINESS_004`, and a send that Sent refuses outright.
+- A real template variable validation error.
+- A send as a sender profile, and a polling measurement on an account larger than 27 contacts.
+- A full `npm run live:checklist` pass, which needs a registered webhook and a live reply.
 - Retries of a webhook by Sent, and the account being turned off after an hour of failures.
-- A deploy of this repository to Render or Vercel. The Docker image was not run for amd64.
-- RCS and MMS at all. The account I read had neither, and the live run used SMS.
-- Anything with a sender profile (`SENT_PROFILE_ID`) against real Sent.
-- Browser tests run on Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested, and neither are a screen reader and Safari on an iPhone. The browser pages were not driven on a real phone.
+- A deploy of this repository to Render or Vercel in a run with a log.
+- RCS delivery and MMS. The account has no RCS agent, and its 217 messages are SMS and WhatsApp. To close it, register an RCS agent with Sent (carrier review) and run the steps of [try-it-live](try-it-live.md) with an RCS capable handset. The app handles RCS only as documented and as tested offline (`e2e/tests/reply.spec.ts`, "an RCS thread is answered on RCS").
+- Browser tests run on Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested in the automated suite. A screen reader and Safari on an iPhone were not part of any recorded run.
 
 [Going live](going-live.md) lists the checks that close these gaps and the order to run them in.
 
