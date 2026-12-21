@@ -53,6 +53,9 @@ export async function openNotes(page: Page) {
   if (!(await details.evaluate((node) => (node as HTMLDetailsElement).open))) await details.locator('summary').click();
 }
 
+// Waits until React has taken over the first form of the page. A press of a button before that submits the form the browser's way and reloads the page.
+export const hydrated = (page: Page) => page.waitForFunction(() => Object.keys(document.querySelector('form') ?? {}).some((key) => key.startsWith('__reactProps')));
+
 export const bubbleStatus = (bubble: Locator) => bubble.getAttribute('data-status');
 
 // The messages of the open thread as plain data, oldest first.

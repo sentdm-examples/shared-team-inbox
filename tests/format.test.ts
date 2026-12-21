@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { api } from '../lib/client/api';
 import { fillTemplate, passwordProblem, safeNext, templateParts } from '../lib/client/guide';
 import { channelLabel, formatDuration, initials, plural, relativeTime, statusLabel } from '../lib/client/format';
 
@@ -61,5 +62,30 @@ describe('guide helpers', () => {
     const preview = 'Hi {customer_name}, this is {business_name}.';
     assert.equal(fillTemplate(preview, { customer_name: 'Bert' }), 'Hi Bert, this is {business_name}.');
     assert.deepEqual(templateParts(preview, { customer_name: 'Bert', business_name: 'Maple' }).map((p) => p.filled), [false, true, false, true, false]);
+  });
+});
+
+describe('the answer of the server in the browser', () => {
+  const answerWith = (body: BodyInit | null, status = 200) => {
+    const saved = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(body, { status })) as typeof fetch;
+    return () => {
+      globalThis.fetch = saved;
+    };
+  };
+
+  test('an answer that says it worked and cannot be read is an error, not an empty answer', async () => {
+    const restore = answerWith('<html>cut off');
+    await assert.rejects(api('/api/threads'), /could not be read/);
+    restore();
+  });
+
+  test('a readable answer is returned, and an error answer keeps its status', async () => {
+    let restore = answerWith(JSON.stringify({ counts: { all: 1 } }));
+    assert.deepEqual(await api('/api/threads'), { counts: { all: 1 } });
+    restore();
+    restore = answerWith('not json', 502);
+    await assert.rejects(api('/api/threads'), (error: unknown) => error instanceof Error && 'status' in error && error.status === 502);
+    restore();
   });
 });

@@ -1,10 +1,12 @@
 import { newPerson } from '../support/api';
 import { BASE_URL, DISPLAY, PASSPHRASE } from '../support/env';
 import { expect, test } from '../support/test';
+import { hydrated } from '../support/ui';
 
 const WRONG = 'The user name or the password is not correct.';
 
 async function submit(page: import('@playwright/test').Page, username: string, password: string) {
+  await hydrated(page);
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();

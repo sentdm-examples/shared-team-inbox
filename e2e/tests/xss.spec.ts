@@ -81,7 +81,7 @@ test.describe('text is text', () => {
     await expect(threadTitle(page)).toHaveText(label);
     await page.goto('/inbox');
     await searchBox(page).fill(token);
-    await expect(row(page, '<b>Bold</b>')).toBeVisible();
+    await expect(row(page, token)).toBeVisible();
     await nothingRan(page);
   });
 

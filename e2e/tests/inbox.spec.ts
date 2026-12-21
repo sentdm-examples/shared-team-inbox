@@ -114,13 +114,14 @@ test.describe('the thread list', () => {
     await filterButton(page, 'all').click();
     await expect(rows(page).first()).toBeVisible();
 
+    // Other tests write names and numbers like these into threads of their own, so the seeded thread is found among others and the ones that do not match are not.
     await searchBox(page).fill('Priya');
-    await expect(rows(page)).toHaveCount(1);
     await expect(row(page, THREAD.priya.name)).toBeVisible();
+    await expect(row(page, THREAD.maria.name)).toHaveCount(0);
 
     await searchBox(page).fill('0107');
-    await expect(rows(page)).toHaveCount(1);
     await expect(row(page, THREAD.luis.name)).toBeVisible();
+    await expect(row(page, THREAD.maria.name)).toHaveCount(0);
 
     await searchBox(page).fill('broken filling');
     await expect(row(page, THREAD.daniel.name)).toBeVisible();

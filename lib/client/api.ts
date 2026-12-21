@@ -43,11 +43,13 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   } catch {
     throw new Error('Cannot reach the server. Check the connection and try again.');
   }
-  const body: unknown = await response.json().catch(() => ({}));
+  const body: unknown = await response.json().catch(() => null);
+  // An answer that says it worked and cannot be read, such as one cut off when the page moves on, is an error and not an empty answer.
+  if (response.ok && body === null) throw new Error('The answer of the server could not be read. Try again.');
   if (response.status === 401) {
     const target = expiredSessionTarget(path);
     if (target) window.location.href = target;
   }
-  if (!response.ok) throw new ApiError(response.status, body);
+  if (!response.ok) throw new ApiError(response.status, body ?? {});
   return body as T;
 }

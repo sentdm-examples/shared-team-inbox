@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { api } from '@/lib/client/api';
 import { relativeTime } from '@/lib/client/format';
 import { CHANNEL_FILTERS, FILTERS, LIST_EMPTY } from '@/lib/client/guide';
@@ -70,12 +70,8 @@ export function ThreadListPane({ selectedId }: { selectedId: string | null }) {
     if (result.ok) setMore({ path: base, items: [...(extra?.items ?? []), ...result.value.threads], cursor: result.value.nextCursor, from: extra ? extra.from : anchor });
   };
 
-  // The rows shown the last time the first page and the extra pages fitted together.
-  const settled = useRef<ThreadSummary[]>([]);
-  if (!extra || extra.from === anchor) settled.current = threads;
-
-  // A thread that arrives, or one that moves to the top, pushes the last thread of the first page into the extra pages' territory. Reading the
-  // extra pages again from the new end of the first page, until as many rows are shown as before plus the new ones, leaves no thread missing.
+  // A thread that arrives, or one that moves to the top, pushes the last thread of the first page out of it. The extra pages are read again, as
+  // many as before, from the new end of the first page, so the list stays one run of threads with none missing and Load more continues after it.
   useEffect(() => {
     if (!extra || !list.data || extra.from === anchor) return;
     if (anchor === null) {
@@ -83,22 +79,20 @@ export function ThreadListPane({ selectedId }: { selectedId: string | null }) {
       return;
     }
     let cancelled = false;
-    const first = list.data.threads;
-    const before = new Set(settled.current.map((thread) => thread.id));
-    const target = settled.current.length + first.filter((thread) => !before.has(thread.id)).length;
-    const seen = new Set(first.map((thread) => thread.id));
+    const seen = new Set(list.data.threads.map((thread) => thread.id));
+    const pages = Math.max(1, Math.ceil(extra.items.length / PAGE));
     const items: ThreadSummary[] = [];
     void (async () => {
       let next: string | null = anchor;
-      while (next && seen.size < target) {
-        const page: ThreadList = await api<ThreadList>(`${base}&cursor=${encodeURIComponent(next)}`);
-        for (const thread of page.threads) {
+      for (let page = 0; page < pages && next; page++) {
+        const result: ThreadList = await api<ThreadList>(`${base}&cursor=${encodeURIComponent(next)}`);
+        for (const thread of result.threads) {
           if (!seen.has(thread.id)) {
             seen.add(thread.id);
             items.push(thread);
           }
         }
-        next = page.nextCursor;
+        next = result.nextCursor;
       }
       if (!cancelled) setMore({ path: base, items, cursor: next, from: anchor });
     })().catch(() => undefined);

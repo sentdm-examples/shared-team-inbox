@@ -3,13 +3,14 @@ import { type Page, request } from '@playwright/test';
 import { newContact, newPerson } from '../support/api';
 import { BASE_URL } from '../support/env';
 import { expect, test } from '../support/test';
-import { alerts } from '../support/ui';
+import { alerts, hydrated } from '../support/ui';
 
 const personRow = (page: Page, name: string) => page.getByTestId('people').getByRole('listitem').filter({ hasText: name });
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
 
 async function signInThroughTheForm(page: Page, username: string, password: string) {
   await page.goto('/sign-in');
+  await hydrated(page);
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();

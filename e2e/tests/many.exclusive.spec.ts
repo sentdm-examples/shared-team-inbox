@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { type AppApi, unique } from '../support/api';
 import { mock } from '../support/mock';
@@ -18,8 +19,10 @@ let failedBefore = 0;
 
 async function seed(api: AppApi) {
   run = Date.now().toString(36).slice(-5);
+  // A set of area codes of its own for this run, so a retry of the test adds new numbers.
+  const area = 300 + randomInt(0, 500);
   // Numbers in the fictional range: +1 AAA 555 01NN, 100 per area code.
-  for (let index = 0; index < BULK; index++) phones.push(`+1${300 + Math.floor(index / 100)}55501${String(index % 100).padStart(2, '0')}`);
+  for (let index = 0; index < BULK; index++) phones.push(`+1${area + Math.floor(index / 100)}55501${String(index % 100).padStart(2, '0')}`);
   const before = (await api.threads('filter=all&limit=1')).body.counts.all;
   failedBefore = (await mock.state()).counts.failedDeliveries ?? 0;
   for (let start = 0; start < BULK; start += 25) {
@@ -73,7 +76,7 @@ test('the list pages in 40s with no thread twice and none missing, newest first'
 });
 
 test('a new thread arriving while the list holds more than one page leaves no gap', async ({ as }) => {
-  const { page } = await as('ana');
+  const { page, api } = await as('ana');
   await page.goto('/inbox');
   await filterButton(page, 'all').click();
   await expect(rows(page)).toHaveCount(40);
@@ -84,11 +87,23 @@ test('a new thread arriving while the list holds more than one page leaves no ga
   const text = unique('Arrives on a long list');
   await mock.inbound({ from: fresh, text });
   await expect(rows(page).first()).toContainText(text, within(20_000));
-  // The same 80 threads as before plus the new one on top, and the one that fell off the first page is still there.
-  await expect(rows(page)).toHaveCount(81, within(20_000));
-  const after = await rows(page).evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
-  expect(after.slice(1)).toEqual(before);
-  expect(new Set(after).size).toBe(after.length);
+  // The new thread is on top and the loaded rows are still one unbroken run of the list: the thread that fell off the first page is not missing.
+  const everything: string[] = [];
+  let cursor: string | null = null;
+  do {
+    const batch: { body: { threads: { id: string }[]; nextCursor: string | null } } = await api.get(`/api/threads?filter=all&limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    everything.push(...batch.body.threads.map((thread) => `/inbox/${thread.id}`));
+    cursor = batch.body.nextCursor;
+  } while (cursor && everything.length < 200);
+  // The list reads its extra pages again after the poll that brought the new thread, so the check repeats until it settles.
+  await expect(async () => {
+    const after = await rows(page).evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
+    expect(new Set(after).size).toBe(after.length);
+    expect(after.slice(1, 40)).toEqual(before.slice(0, 39));
+    expect(after).toEqual(everything.slice(0, after.length));
+    expect(after.length).toBeGreaterThanOrEqual(80);
+  }).toPass(within(30_000));
+  await expect(page.getByRole('button', { name: 'Load more' })).toBeVisible();
 });
 
 test('search finds one thread among hundreds, and the filters agree with their counts', async ({ as }) => {

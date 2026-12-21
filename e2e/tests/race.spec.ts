@@ -1,6 +1,7 @@
 import { newContact, unique } from '../support/api';
 import { mock } from '../support/mock';
 import { expect, test } from '../support/test';
+import { within } from '../support/env';
 import { alerts, messages, openThread, replyBox, sendButton, timeline } from '../support/ui';
 
 const assignLine = (page: import('@playwright/test').Page) => page.locator('.assign-line');
@@ -18,6 +19,7 @@ test.describe('two people at once', () => {
       await Promise.all([ana.page.getByTestId('take').click(), ben.page.getByTestId('take').click()]);
 
       // Exactly one person holds it, whichever request got there first.
+      await expect.poll(async () => (await ana.api.thread(contact.id)).body.assignedTo?.displayName, within(15_000)).toMatch(/^(Ana|Ben)$/);
       const holder = (await ana.api.thread(contact.id)).body.assignedTo;
       expect(['Ana', 'Ben']).toContain(holder?.displayName);
       const [winner, loser] = holder?.displayName === 'Ana' ? [ana, ben] : [ben, ana];
