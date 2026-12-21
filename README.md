@@ -35,6 +35,18 @@ Key Sent integration files:
 
 More detail is in [architecture](docs/architecture.md), [features](docs/features.md), [security](docs/security.md), [going live](docs/going-live.md), [limitations](docs/limitations.md) and the [FAQ](docs/faq.md).
 
+## Questions the docs answer
+
+- [How do I browse Sent conversations in an inbox?](docs/how-do-i-browse-sent-conversations-in-an-inbox.md)
+- [How does the WhatsApp 24 hour window work in a shared inbox?](docs/whatsapp-24-hour-window.md)
+- [How do I reply when a WhatsApp window is closed?](docs/how-do-i-reply-when-a-whatsapp-window-is-closed.md)
+- [How do I show why a message was blocked?](docs/how-do-i-show-why-a-message-was-blocked.md)
+- [How do I stop two teammates answering the same customer?](docs/how-do-i-stop-two-teammates-answering-the-same-customer.md)
+- [How do I verify a signed Sent webhook and skip duplicate events?](docs/how-do-i-verify-a-signed-sent-webhook-and-skip-duplicates.md)
+- [What happens when a customer texts STOP in a shared inbox?](docs/what-happens-when-a-customer-texts-stop.md)
+- [Should I build a shared inbox on Sent or use a hosted helpdesk?](docs/shared-inbox-or-hosted-helpdesk.md)
+- [How do I try the shared team inbox with my own phone?](docs/try-it-live.md)
+
 ## Demo
 
 ```bash
