@@ -525,7 +525,8 @@ describe('webhook delivery', () => {
     const h = await harness('demo', { webhook: true });
     const res = await send(h, { to: [ALICE], template: { name: 'thanks_for_visiting', parameters: { customer_name: 'Alice' } } });
     const messageId = res.json.data.recipients[0].message_id;
-    await waitFor(() => h.hook.received.length === 3, 'three events');
+    // The hook has the three events a moment before the mock has written the third delivery to its own record, so wait for both.
+    await waitFor(() => h.hook.received.length === 3 && h.mock.state.deliveries.length === 3, 'three events and three delivery records');
     assert.deepEqual(h.hook.received.map((r) => r.body.event), ['message.queued', 'message.sent', 'message.delivered']);
     for (const r of h.hook.received) {
       const headers = { signedId: r.headers['webhook-id'] ?? '', timestamp: r.headers['webhook-timestamp'] ?? '', signature: r.headers['webhook-signature'] ?? '' };
