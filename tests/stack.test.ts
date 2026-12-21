@@ -133,9 +133,12 @@ describe('a reply', () => {
 
   test('a send that Sent blocks shows its reason', async () => {
     const thread = await threadFor(phone('rcs'));
+    // The mock is told that this send ends BLOCKED. Moving the status after the send raced with the delivery of the mock (30 ms), which
+    // on a slow database had already made the message DELIVERED, and a final state cannot be taken back.
+    const forced = await fetch(`${stack.mock.url}/__mock/outcomes`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: phone('rcs'), status: 'BLOCKED', reasonCode: 'BUSINESS_003', reason: 'The account balance is too low to send this message.' }) });
+    assert.equal(forced.status, 200);
     const sent = await stack.fetch(`/api/threads/${thread.id}/reply`, { method: 'POST', cookie: ana, body: JSON.stringify({ text: 'Quick question', channel: 'rcs', requestId: rid() }) });
     assert.equal(sent.status, 200, JSON.stringify(sent.body));
-    await fetch(`${stack.mock.url}/__mock/status`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messageId: sent.body.message.id, status: 'BLOCKED', reasonCode: 'BUSINESS_003', reason: 'The account balance is too low to send this message.' }) });
     await stack.until(async () => (await detail(phone('rcs'))).blocked?.code === 'BUSINESS_003', 'the blocked status');
     const view = await detail(phone('rcs'));
     assert.match(view.blocked.help, /balance/);
