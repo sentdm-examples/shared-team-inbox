@@ -77,7 +77,7 @@ npm run setup:webhook -- https://something.ngrok-free.dev --write-env
 
 This creates a real webhook on your Sent account for `https://something.ngrok-free.dev/webhooks/sent`, subscribed to `message` and `contact` events, and saves its signing secret to `.env` as `SENT_DM_WEBHOOK_SECRET`. Sent shows the secret once, so keep the file. The command lists your webhooks first and refuses to create a second one for the same address. If your account has sender profiles and you want their events here too, add `--inheritable`. Restart the app so it reads the secret.
 
-Check: the command prints `Webhook registered`. The maintainers did not record the output of this command against a real account, so the exact output of Sent is not observed.
+Check: the command prints `Webhook registered`. On 2026-12-21 the maintainers ran this command against the Sent test account and it created one webhook for the address of that run, and the setup page then showed the webhook as active and subscribed to message and contact events. The command worked as described here.
 
 ## Step 5. Look at the setup page and the first read
 
@@ -161,6 +161,7 @@ What it can tell you: that the app stored an inbound message that arrived as a w
 
 On 2026-12-21 a guided Playwright run (a Chrome window, the app on a local machine behind a tunnel, the Sent test account, `SENT_SANDBOX=false`, and a local guard that allowed sends to exactly one handset, a real Indian mobile handset) exercised the app against real Sent. 31 checks passed, 0 failed and 2 could not be verified. It followed the same path as this guide (texts in both directions, a reply, STOP and START, a template), driven by a script instead of by hand.
 
+- **Webhook.** `npm run setup:webhook` created one webhook for the address of the run. The app answered `/healthz` through the tunnel, and the setup page showed "Webhook at Sent: Active, subscribed to message and contact events".
 - **Inbound.** A text from the handset to the account's US 10DLC number showed up in the inbox without pressing Refresh, through a real signed `message.received` webhook. The signature was valid and the app answered 200. The thread was unread, and `GET /v3/conversations` held the same message.
 - **A reply.** A reply typed in the inbox went out. The status webhooks arrived in the order `message.queued`, `message.routed`, `message.sent`, `message.delivered`, the thread went SENT then DELIVERED, and the text arrived on the handset from the same number.
 - **STOP.** Sent delivered `message.received` and `contact.opt_out`. `contact.opt_out` is the only opt out name the app reads. The opted out banner showed, the composer was off, and Sent sent its own text to the handset: "You have been unsubscribed and will no longer receive messages".
@@ -174,6 +175,6 @@ Not seen in that run: a closed WhatsApp 24 hour window and the template only rep
 
 Observed on 2026-12-18, read only, with a demo account: the shapes of `GET /v3/me`, `GET /v3/conversations` (a flat list of messages, newest first), `GET /v3/conversations/{id}`, `GET /v3/contacts/{id}`, `GET /v3/templates` and `GET /v3/webhooks`. The offline mock in `scripts/mock-sent.ts` was built from those shapes and from the Sent documentation.
 
-Observed on 2026-12-21, live, SMS, one handset: a message to and from a handset, a real signed webhook, delivery statuses up to DELIVERED, a template send, and STOP and START on a real contact (above).
+Observed on 2026-12-21, live, SMS, one handset: the webhook registered with `npm run setup:webhook` (it created one webhook for that run's address, the app answered `/healthz` through the tunnel, and the setup page showed "Webhook at Sent: Active, subscribed to message and contact events"), a message to and from a handset, a real signed webhook, delivery statuses up to DELIVERED, a template send, and STOP and START on a real contact (above).
 
-Not observed: whether `npm run setup:webhook` produced the registration used in that run, `npm run live:checklist`, WhatsApp, the 24 hour window on a real contact, a blocked send, and what the deploy buttons produce. The "you should see" column above describes what the code should do. Report what you see.
+Not observed: `npm run live:checklist` against a live account, WhatsApp, the 24 hour window on a real contact, a blocked send, and what the deploy buttons produce. The "you should see" column above describes what the code should do. Report what you see.

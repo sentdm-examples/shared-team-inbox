@@ -126,6 +126,7 @@ Follow [try-it-live](try-it-live.md) with your own phone, then run `npm run live
 
 On 2026-12-21 the maintainers ran a guided Playwright session of this part against real Sent: a Chrome window, the app on a local machine behind a tunnel, the Sent test account, `SENT_SANDBOX=false`, and a local guard that allowed sends to exactly one handset, a real Indian mobile handset. 31 checks passed, 0 failed and 2 could not be verified. It closed these lines for SMS and that one handset:
 
+- `npm run setup:webhook` created one webhook for the address of the run, and the setup page showed it active and subscribed to message and contact events.
 - A text from the handset appears in the inbox without a refresh, through a signed `message.received` webhook, unread.
 - A reply from the inbox goes SENT then DELIVERED (`message.queued`, `message.routed`, `message.sent`, `message.delivered` in that order) and arrives on the handset from the same number.
 - STOP shows `contact.opt_out`, the opted out banner and a disabled composer, and Sent's unsubscribe text reaches the handset. START shows `contact.opt_in`, the composer comes back, and Sent's re-subscribe text arrives.

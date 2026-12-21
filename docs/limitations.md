@@ -23,6 +23,7 @@ On 2026-12-21 a guided Playwright run (a Chrome window, the app on a local machi
 
 | Step | What was seen |
 | --- | --- |
+| Registering the webhook | `npm run setup:webhook` created one webhook for the address of the run. The app answered `/healthz` through the tunnel, and the setup page showed "Webhook at Sent: Active, subscribed to message and contact events". |
 | An SMS from the handset to the account's US 10DLC number | It appeared in the inbox without pressing Refresh, through a real signed `message.received` webhook: the signature was valid and the app answered 200. The thread was unread, and `GET /v3/conversations` held the same message. |
 | A reply typed in the inbox | It went out. The status webhooks arrived in the order `message.queued`, `message.routed`, `message.sent`, `message.delivered`, and the thread moved SENT then DELIVERED. The person confirmed it arrived on the handset from the same number. |
 | STOP from the handset | Sent delivered `message.received` and `contact.opt_out`, the only opt out event name the app reads. The opted out banner showed and the composer was off. Sent's own text, "You have been unsubscribed and will no longer receive messages", reached the handset. |
