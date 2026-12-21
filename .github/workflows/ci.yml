@@ -89,3 +89,42 @@ jobs:
             e2e/playwright-report
             e2e/test-results
           retention-days: 14
+
+  # The image on an amd64 runner: build it, start a container with the settings the app requires and a dummy key (no call to Sent is needed to start),
+  # wait for the container to report healthy, check the architecture, /healthz and the sign in page, then stop it.
+  docker:
+    name: docker (amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t shared-team-inbox .
+      - name: Run the container
+        run: |
+          docker run -d --name inbox -p 3000:3000 \
+            -e SENT_DM_API_KEY=ci-placeholder-key \
+            -e ADMIN_PASSWORD=ci-admin-passphrase \
+            -e SESSION_SECRET=ci-session-secret-of-at-least-thirty-two-characters \
+            -e SENT_SANDBOX=true \
+            -v inbox-data:/app/data shared-team-inbox
+          for i in $(seq 1 30); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' inbox)
+            echo "health: $state"
+            [ "$state" = healthy ] && break
+            sleep 3
+          done
+          [ "$state" = healthy ]
+      - name: Check architecture, health and the sign in page
+        run: |
+          arch=$(docker exec inbox uname -m)
+          echo "architecture: $arch"
+          [ "$arch" = x86_64 ]
+          curl --fail --silent --show-error http://localhost:3000/healthz
+          echo
+          curl --fail --silent --show-error --output /dev/null --write-out 'sign in page: %{http_code}\n' http://localhost:3000/sign-in
+      - name: Show the log and stop the container
+        if: always()
+        run: |
+          docker logs inbox || true
+          docker stop inbox || true
