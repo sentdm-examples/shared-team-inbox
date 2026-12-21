@@ -4,7 +4,7 @@ import { APP_PORT, MOCK_PORT } from './support/env';
 // The suite drives the offline demo (npm run demo:production): the app and the mock of Sent on fixed ports, with a clean temporary database
 // for every run. Nothing is sent and no secret is used.
 //
-// The browser is Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested.
+// The full suite runs on Chrome (Chromium), by the owner's decision. Firefox and WebKit run a smoke subset only (E2E_GROUP=engines).
 //
 // Projects: chromium runs everything. phone is Chromium at 390 by 844 with touch. faults, setup-checks, many-threads and variants hold the tests
 // that change what every other test sees (faults at Sent, the setup checks, hundreds of threads) or start apps of their own, so they run after

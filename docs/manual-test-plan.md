@@ -6,7 +6,7 @@ The offline demo is fictional: Maple Street Dental, patients with names and numb
 
 ## What the browser suite already covers
 
-`npm run e2e` drives the offline demo through Chrome (Chromium) on the desktop and at 390 pixels with touch, with Playwright. It runs in CI. Firefox and Safari are not tested, by the owner's decision. A person does not need to repeat the steps below that it covers, and only needs to look at what it cannot judge. The table says which part of Part A each spec file runs.
+`npm run e2e` drives the offline demo through Chrome (Chromium) on the desktop and at 390 pixels with touch, with Playwright. It runs in CI. Firefox and WebKit run a smoke subset in a separate CI job (`e2e/tests/engines.smoke.spec.ts`). A person does not need to repeat the steps below that it covers, and only needs to look at what it cannot judge. The table says which part of Part A each spec file runs.
 
 | Part | Spec files in `e2e/tests/` | What is still for a person |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ The offline demo is fictional: Maple Street Dental, patients with names and numb
 | A8 People | `team.spec.ts`, `variants.exclusive.spec.ts` (the last admin) | Nothing |
 | A9 Sign in limits and sessions | `auth.spec.ts`, `variants.exclusive.spec.ts` (a session that expired, made with a known secret) | Waiting out 12 hours is not done |
 | A10 Phone width and appearance | `phone.phone.spec.ts`, `a11y.spec.ts` (light and dark) | A real phone, the on screen keyboard, whether the dark theme looks right, zoom to 200 percent |
-| A11 Keyboard use | `a11y.spec.ts` | A screen reader reading the live region, in VoiceOver, NVDA and TalkBack |
+| A11 Keyboard use and accessibility | `a11y.spec.ts`, `phone.phone.spec.ts` (axe, accessible names, the accessibility tree of the thread view) | A session with a screen reader reading the live region, in VoiceOver, NVDA and TalkBack. The suite is an automated scan, not that session |
 | Setup checks in each state | `setup.exclusive.spec.ts`, `variants.exclusive.spec.ts` | Nothing |
 
 Parts B and C are not covered by the browser suite and stay as written: they need a real Sent account, your own phone and a host. The copy button of the setup page depends on the clipboard permission of the browser and is not run either.
@@ -132,7 +132,7 @@ On 2026-12-21 the maintainers ran a guided Playwright session of this part again
 - STOP shows `contact.opt_out`, the opted out banner and a disabled composer, and Sent's unsubscribe text reaches the handset. START shows `contact.opt_in`, the composer comes back, and Sent's re-subscribe text arrives.
 - The approved template `support_follow_up` goes SENT then DELIVERED and arrives.
 
-Still for a person: a closed WhatsApp window and the template only reply, a blocked send from real Sent, and RCS. WhatsApp outbound was seen on 2026-12-21 (a template delivered over WhatsApp), but Sent has not recorded an inbound WhatsApp message for this account, so the closed window cannot be run live yet. The reason is unknown and unconfirmed (see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-in-the-sandbox-profile-polling-and-checklist-runs)). The live `npm run live:checklist` run of 2026-12-21 (own webhook, one handset) exited 0 with 8 of 11 passed, 0 failed and 3 skipped: the two WhatsApp steps and the blocked send, which the script skips when the thread has no inbound WhatsApp message and no second number is given. `e2e/tests/reply.spec.ts` and `e2e/tests/seeded.spec.ts` cover the window offline, and `e2e/tests/blocked.spec.ts` the reasons of blocked sends, all against the mock. Sandbox mode, a sender profile and the polling cost were recorded without sending on 2026-12-21, see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-in-the-sandbox-profile-polling-and-checklist-runs). Each SMS segment costs about 0.063 USD in each direction for an Indian handset, and inbound texts are billed too.
+Still for a person: a closed WhatsApp window after an open one, and RCS. WhatsApp outbound was seen on 2026-12-21 (a template delivered over WhatsApp), but Sent has not recorded an inbound WhatsApp message for this account, so a window that was open and then closed cannot be run live yet. The reason is unknown and unconfirmed (see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-in-the-sandbox-profile-polling-and-checklist-runs)). The live `npm run live:checklist` run of 2026-12-21 (own webhook, one handset) exited 0 with 8 of 11 passed, 0 failed and 3 skipped: the two WhatsApp steps and the blocked send, which the script skips when the thread has no inbound WhatsApp message and no second number is given. A blocked send was run live on 2026-12-22 by the guided harness (27 checks passed, 0 failed), see the same page. `e2e/tests/reply.spec.ts` and `e2e/tests/seeded.spec.ts` cover the window offline, and `e2e/tests/blocked.spec.ts` the reasons of blocked sends, all against the mock. Sandbox mode, a sender profile and the polling cost were recorded without sending on 2026-12-21, see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-in-the-sandbox-profile-polling-and-checklist-runs). Each SMS segment costs about 0.063 USD in each direction for an Indian handset, and inbound texts are billed too.
 
 ## Part C. Deploy checks
 
@@ -163,7 +163,7 @@ No run recorded in this repository clicked the deploy buttons from the README. T
 | A visible Chrome window driven by Playwright, doing what a person does by hand | 2026-12-20 | The offline demo | 14 of 14 checks passed |
 | A guided Chrome window driven by Playwright, the owner confirming on the handset | 2026-12-21 | Real Sent, one guarded handset | 31 passed, 0 failed, 2 could not be verified |
 
-No person walked through these steps without Playwright. Not tested: a screen reader, Safari on an iPhone, Firefox (the automated suite runs on Chrome only), and RCS.
+No person walked through these steps without Playwright. Not tested: a session with a screen reader, a real iPhone (WebKit with an iPhone 13 profile runs a smoke subset in CI), and RCS.
 
 
 ## Record of runs before the pull request
@@ -186,7 +186,7 @@ The offline demo (`npm run demo`, 15 fictional conversations, mock Sent) was dri
 
 ### Browser tests (Playwright)
 
-The browser tests run on Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested.
+The full browser suite runs on Chrome (Chromium) only, by the owner's decision. Firefox and WebKit run a smoke subset in CI, as the job `e2e (firefox and webkit smoke)`.
 
 `e2e/` drives the offline demo (`npm run demo:production`, the mock of Sent on its own port, a clean database per run) through Chromium on the desktop and at 390 by 844 with touch. `npm run e2e`, `npm run e2e:headed` (slow motion), `npm run e2e:report`. CI runs it as the `e2e` job in two matrix groups, `browsers` and `exclusive`, in parallel, each with an app of its own. No secret, no call to real Sent.
 
@@ -224,7 +224,7 @@ One tab with the list and a thread open makes 21 requests a minute and transfers
 
 #### Still unverified
 
-- Firefox and Safari are not tested, by the owner's decision. No screen reader, and the pages were not driven on a phone. The Playwright suite runs against the offline mock only: nothing of it touched real Sent. The live run above was a separate session.
+- The full suite runs on Chrome only, by the owner's decision, and Firefox and WebKit run a smoke subset (added after this record). No screen reader session was run, and the pages were not driven on a phone. The Playwright suite runs against the offline mock only: nothing of it touched real Sent. The live run above was a separate session.
 
 ### Decisions for the reviewer
 

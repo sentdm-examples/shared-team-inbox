@@ -264,11 +264,11 @@ npm run e2e      # Playwright on Chrome against the offline demo
 ```
 
 - 2026-12-21, `npm run check`: 493 tests, 490 passed, 0 failed, 3 Postgres only tests skipped on SQLite. CI runs all 493 on Postgres 17.
-- 2026-12-21, Playwright on Chrome: 189 tests in two CI jobs, desktop and a 390 by 844 touch viewport, all passed, none retried. Firefox and Safari are not tested.
-- CI on the pull request: `build`, `e2e (browsers)`, `e2e (exclusive)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass. Code scanning has 0 open alerts.
+- Playwright on Chrome in CI: 194 tests in two jobs, desktop and a 390 by 844 touch viewport, all passed, none retried. It includes an axe scan on every page and state at both widths (it fails on a serious or critical violation, no rule is switched off) and accessibility tree checks of the thread view. That is an automated scan, not a session with a screen reader: VoiceOver was not run.
+- Firefox and WebKit run a smoke subset in CI (`e2e (firefox and webkit smoke)`: 6 tests on each of Firefox, WebKit and WebKit with an iPhone 13 profile, no retries). WebKit with an iPhone viewport approximates Safari on iOS but is not a real iPhone.
+- CI on the pull request: `build`, `e2e (browsers)`, `e2e (exclusive)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass. Code scanning has 0 open alerts.
 - 2026-12-21, a live run with one real handset (a Chrome window driven by Playwright, the owner confirming on the phone): 31 checks passed, 0 failed, 2 could not be verified. It cost 0.441 USD for 7 messages.
-- 2026-12-21, `npm run live:checklist` against real Sent with its own webhook: exit 0, 8 of 11 passed, 0 failed, 3 skipped.
-- 2026-12-21, against real Sent: sandbox mode, a sender profile, the polling cost and a WhatsApp template delivered.
+- Against real Sent, 2026-12-21 and 2026-12-22: `npm run live:checklist` (8 of 11 passed, 0 failed, 3 skipped), sandbox mode, a sender profile, the polling cost, a WhatsApp template delivered, and a blocked send (27 checks passed, 0 failed).
 
 The full dated record, with counts per run and what each run showed, is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
 
@@ -321,8 +321,9 @@ More answers are in the [FAQ](docs/faq.md): SQLite or Postgres, opt out, one acc
 
 ## Limitations
 
-- Sent did not record inbound WhatsApp from the test handset, reason unknown. So a closed WhatsApp window was not run against real Sent. The offline Playwright tests cover it.
-- Not tested: RCS (the account has no RCS agent), a real blocked send to a number with no open conversation, a screen reader, iOS Safari, Firefox, and the Vercel and Render buttons (they work only after the pull request is merged).
+- Sent did not record inbound WhatsApp from the test handset, reason unknown. So a WhatsApp window that was open and then closed was not run against real Sent. The offline Playwright tests cover it.
+- Not tested: RCS (the account has no RCS agent), and the Vercel and Render buttons (they work only after the pull request is merged).
+- Accessibility is checked by an automated scan and by accessible name checks, not by a screen reader session. Firefox and WebKit run a smoke subset in CI, and WebKit with an iPhone viewport is not a real iPhone.
 - One Sent account, or one sender profile with `SENT_PROFILE_ID`. No tenants.
 - A thread starts when a contact writes or a message to them exists at Sent. There is no form to start a conversation with a new number.
 - Inbound media is flagged, not shown. No attachments can be sent.

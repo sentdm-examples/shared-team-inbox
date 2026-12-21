@@ -143,4 +143,4 @@ On 2026-12-21, against the Sent test account with one guarded handset: an inboun
 
 Also run: `render.yaml` against Render's schema (0 errors), the Docker image on an amd64 runner in CI, and the test suite against a fake Sent client and the offline mock, which says the app follows the documented rules and nothing about real Sent.
 
-Not run: WhatsApp inbound (Sent did not record it from the test handset), a real blocked send, a deploy on Render or Vercel. [Limitations](limitations.md) has the full list.
+Not run: WhatsApp inbound (Sent did not record it from the test handset) and a deploy on Render or Vercel. A blocked send was run live on 2026-12-22: Sent accepted a free text on WhatsApp outside the window and then marked it FAILED with `WHATSAPP_TEMPLATE_REQUIRED`. [Limitations](limitations.md) has the full list.
