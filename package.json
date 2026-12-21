@@ -19,6 +19,7 @@
     "e2e": "playwright test -c e2e",
     "e2e:headed": "E2E_SLOW=350 playwright test -c e2e --headed --workers=1 --project=chromium",
     "e2e:report": "playwright show-report e2e/playwright-report",
+    "demo:gif": "tsx e2e/record-demo.ts",
     "init": "tsx scripts/init-env.ts",
     "setup:webhook": "tsx --env-file=.env scripts/setup.ts webhook",
     "simulate": "tsx --env-file-if-exists=.env scripts/simulate.ts",
