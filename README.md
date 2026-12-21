@@ -6,9 +6,9 @@
   <img src="docs/demo.gif" alt="A 35 second recording of the offline demo: a text arrives and shows as unread, a teammate takes the thread and replies, the reply goes to delivered, an internal note is added, a WhatsApp thread with a closed window offers only a template, and a STOP turns replies off" width="800">
 </p>
 
-# Shared Team Inbox
+# Shared Team Inbox for SMS and WhatsApp: an open source Next.js example on Sent
 
-**An open source example of a shared team inbox for SMS, WhatsApp and RCS, on [Sent](https://sent.dm), in TypeScript and Next.js.** Every contact is one thread, whichever channel they write on. Teammates take a thread, reply as a person, leave internal notes and see the WhatsApp 24 hour window as a countdown. When the window is closed the reply form becomes an approved template form, and when Sent blocks or refuses a message the thread shows Sent's own reason. Conversations are read from `GET /v3/conversations` and kept fresh by signed `message.received`, status and `message.blocked` webhooks, with a replay window and deduplication. It runs offline with `npm run demo`, on SQLite or Postgres, and on Render, Vercel or Docker.
+**An open source shared team inbox for SMS, WhatsApp and RCS, in TypeScript and Next.js, on [Sent](https://sent.dm).** Several teammates answer the same customers in one place: every contact is one thread whichever channel they write on, a teammate takes or releases a thread, replies as a person, leaves internal notes and sees the WhatsApp 24 hour window as a countdown. When the window is closed the reply form becomes an approved template form, and when Sent blocks or refuses a message the thread shows Sent's own reason. Conversations are read from `GET /v3/conversations` and kept fresh by signed `message.received`, status and `message.blocked` webhooks, with a replay window and deduplication. It runs offline with `npm run demo`, on SQLite or Postgres, and on Render, Vercel or Docker.
 
 <p>
   <a href="https://github.com/sentdm-examples/shared-team-inbox/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sentdm-examples/shared-team-inbox/actions/workflows/ci.yml/badge.svg"></a>
