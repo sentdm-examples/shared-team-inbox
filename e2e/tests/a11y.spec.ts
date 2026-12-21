@@ -145,9 +145,13 @@ test.describe('landmarks, names and focus', () => {
     await expect(filterButton(page, 'all')).toHaveAttribute('aria-pressed', 'true');
     await searchBox(page).fill(THREAD.ken.name);
     const link = page.getByTestId('thread-row').filter({ hasText: THREAD.ken.name });
-    await link.focus();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/inbox\/[0-9a-f-]+$/);
+    // Pressing a filter restarts the list, and the rows are replaced when the new page arrives. A link focused in that gap loses focus, so the focus and the key
+    // press are tried together until the list has settled. What the test asserts is unchanged: Enter on a focused thread link opens that thread.
+    await expect(async () => {
+      await link.focus();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/\/inbox\/[0-9a-f-]+$/, { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page.getByRole('heading', { level: 1, name: THREAD.ken.name })).toBeVisible();
   });
 
