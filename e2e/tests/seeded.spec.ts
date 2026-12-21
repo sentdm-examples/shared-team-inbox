@@ -5,7 +5,7 @@ import { message, messages, openFromList, replyBox, sendButton } from '../suppor
 // What the conversations of the demo look like. These tests read the seeded threads and change nothing in them.
 
 test.describe('the seeded conversations', () => {
-  test('Daniel Okafor: an open WhatsApp window with its countdown, and free text on WhatsApp @cross', async ({ as }) => {
+  test('Daniel Okafor: an open WhatsApp window with its countdown, and free text on WhatsApp', async ({ as }) => {
     const { page } = await as('ana');
     await openFromList(page, THREAD.daniel.name);
     const banner = page.getByTestId('window-banner');
@@ -17,7 +17,7 @@ test.describe('the seeded conversations', () => {
     await expect(page.locator('.assign-line')).toHaveText('Assigned to Ana');
   });
 
-  test('Priya Raman: the window is closed, only a template is offered, and the failed send says why @cross', async ({ as }) => {
+  test('Priya Raman: the window is closed, only a template is offered, and the failed send says why', async ({ as }) => {
     const { page } = await as('ana');
     await openFromList(page, THREAD.priya.name);
     await expect(page.getByTestId('window-banner')).toContainText('WhatsApp window closed since');
@@ -41,7 +41,7 @@ test.describe('the seeded conversations', () => {
     await expect(page.getByRole('combobox', { name: 'Template' })).toBeVisible();
   });
 
-  test('Grace Chen: opted out, so the composer is off and the filtered message says why @cross', async ({ as }) => {
+  test('Grace Chen: opted out, so the composer is off and the filtered message says why', async ({ as }) => {
     const { page } = await as('ana');
     await openFromList(page, THREAD.grace.name);
     await expect(page.getByTestId('optout-banner')).toContainText('This contact opted out. Sent will not deliver messages on any channel.');

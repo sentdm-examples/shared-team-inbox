@@ -4,18 +4,18 @@ import { APP_PORT, MOCK_PORT } from './support/env';
 // The suite drives the offline demo (npm run demo:production): the app and the mock of Sent on fixed ports, with a clean temporary database
 // for every run. Nothing is sent and no secret is used.
 //
-// Projects: chromium runs everything. firefox and webkit run the tests tagged @cross, the flows where the engines differ most (forms, keyboard,
-// dialogs, scrolling, polling). phone is Chromium at 390 by 844. faults, setup-checks, many-threads and variants hold the tests that change what every other test sees (faults at
-// Sent, the setup checks, hundreds of threads) or start apps of their own, so they run after the others, one project after the other.
+// The browser is Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested.
+//
+// Projects: chromium runs everything. phone is Chromium at 390 by 844 with touch. faults, setup-checks, many-threads and variants hold the tests
+// that change what every other test sees (faults at Sent, the setup checks, hundreds of threads) or start apps of their own, so they run after
+// the others, one project after the other.
 
 const slow = Number(process.env.E2E_SLOW ?? 0);
 // E2E_TIMEOUT_FACTOR=3 triples every timeout, for a machine that is busy with other work.
 const factor = Number(process.env.E2E_TIMEOUT_FACTOR ?? 1);
-// E2E_BROWSERS=chromium,webkit leaves an engine out, for a machine where it is not installed or does not start.
 // E2E_GROUP=browsers runs the browser projects, E2E_GROUP=exclusive the tests that change what every other test sees. Both together is the default.
 // CI runs the two groups as two jobs, each with an app of its own.
 const GROUP = process.env.E2E_GROUP ?? 'all';
-const ENGINES = (process.env.E2E_BROWSERS ?? 'chromium,firefox,webkit').split(',').filter((name): name is 'chromium' | 'firefox' | 'webkit' => name === 'chromium' || name === 'firefox' || name === 'webkit');
 const ci = Boolean(process.env.CI);
 
 export default defineConfig({
@@ -53,21 +53,14 @@ export default defineConfig({
     ...(GROUP === 'exclusive'
       ? []
       : [
-          ...ENGINES.map((name) => ({
-            name,
-            use: { ...devices[name === 'chromium' ? 'Desktop Chrome' : name === 'firefox' ? 'Desktop Firefox' : 'Desktop Safari'] },
-            // Chromium runs everything. The other two run the tests tagged @cross.
-            ...(name === 'chromium' ? {} : { grep: /@cross/ }),
-            testIgnore: [/auth\.setup\.ts/, /\.exclusive\.spec\.ts/, /\.phone\.spec\.ts/],
-            dependencies: ['setup'],
-          })),
+          { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: [/auth\.setup\.ts/, /\.exclusive\.spec\.ts/, /\.phone\.spec\.ts/], dependencies: ['setup'] },
           { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }, testMatch: /\.phone\.spec\.ts/, dependencies: ['setup'] },
         ]),
     ...(GROUP === 'browsers'
       ? []
       : [
           // Each of these changes what every other test would see, so they run one after the other, and after the browser projects when both groups run.
-          { name: 'faults', use: { ...devices['Desktop Chrome'] }, testMatch: /faults\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: GROUP === 'all' ? [...ENGINES, 'phone'] : ['setup'] },
+          { name: 'faults', use: { ...devices['Desktop Chrome'] }, testMatch: /faults\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: GROUP === 'all' ? ['chromium', 'phone'] : ['setup'] },
           { name: 'setup-checks', use: { ...devices['Desktop Chrome'] }, testMatch: /setup\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: ['faults'] },
           { name: 'many-threads', use: { ...devices['Desktop Chrome'] }, testMatch: /many\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: ['setup-checks'] },
           { name: 'variants', use: { ...devices['Desktop Chrome'] }, testMatch: /variants\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: ['setup-checks'] },

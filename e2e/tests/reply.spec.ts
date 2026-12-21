@@ -8,7 +8,7 @@ const HOUR = 3_600_000;
 const outbound = async (phone: string) => (await mock.messagesOf(phone)).filter((held) => held.direction === 'OUTBOUND');
 
 test.describe('free text replies', () => {
-  test('a reply sent with Ctrl+Enter reaches Sent, shows who sent it and reaches Delivered @cross', async ({ as }) => {
+  test('a reply sent with Ctrl+Enter reaches Sent, shows who sent it and reaches Delivered', async ({ as }) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api, { channel: 'whatsapp', text: 'Do you have an opening today?' });
     await openThread(page, contact);
@@ -63,7 +63,7 @@ test.describe('free text replies', () => {
     expect(await outbound(contact.phone)).toHaveLength(0);
   });
 
-  test('the composer stops at 1000 characters: 1001 is refused, 1000 is sent @cross', async ({ as }) => {
+  test('the composer stops at 1000 characters: 1001 is refused, 1000 is sent', async ({ as }) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api);
     await openThread(page, contact);
@@ -181,7 +181,7 @@ test.describe('internal notes stay inside', () => {
 });
 
 test.describe('template replies', () => {
-  test('a closed WhatsApp window asks for a template, which is filled in and sent @cross', async ({ as }) => {
+  test('a closed WhatsApp window asks for a template, which is filled in and sent', async ({ as }) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api, { channel: 'whatsapp', text: 'Can I change my visit?', at: 30 * HOUR });
     await openThread(page, contact);
@@ -254,7 +254,7 @@ test.describe('template replies', () => {
 });
 
 test.describe('an opted out contact', () => {
-  test('replies are off until the contact sends START @cross', async ({ as }) => {
+  test('replies are off until the contact sends START', async ({ as }) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api, { channel: 'sms' });
     await openThread(page, contact);

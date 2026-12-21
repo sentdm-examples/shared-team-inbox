@@ -68,7 +68,7 @@ test.describe('nobody is signed in', () => {
     expect(health.body).toEqual({ ok: true });
   });
 
-  test('every page that needs a session sends a browser to sign in and back @cross', async ({ fresh }) => {
+  test('every page that needs a session sends a browser to sign in and back', async ({ fresh }) => {
     const { page } = await fresh();
     for (const path of ['/inbox', `/inbox/${ID}`, '/team', '/setup']) {
       await page.goto(path);
@@ -108,7 +108,7 @@ test.describe('an agent', () => {
     });
   }
 
-  test('cannot open Setup in the browser, and the team page has no way to change anyone @cross', async ({ as }) => {
+  test('cannot open Setup in the browser, and the team page has no way to change anyone', async ({ as }) => {
     const { page } = await as('ben');
     await page.goto('/setup');
     await expect(page).toHaveURL(/\/inbox$/);
@@ -172,7 +172,7 @@ test.describe('a request from another site', () => {
     expect((await api.thread(contact.id)).body.status).toBe('open');
   });
 
-  test('a page on another site cannot change anything in a real browser, with the cookie of a signed in person @cross', async ({ as, problems }) => {
+  test('a page on another site cannot change anything in a real browser, with the cookie of a signed in person', async ({ as, problems }) => {
     // The browser itself refuses the request of the other site and says so in its console.
     problems.allow(/CORS|Access-Control|not allowed|cross-origin|Fetch API cannot load|request failed \/api\/threads\/.*\/status/i);
     const { page, api } = await as('ana');

@@ -13,7 +13,7 @@ async function submit(page: import('@playwright/test').Page, username: string, p
 }
 
 test.describe('sign in and sign out', () => {
-  test('the sign in page has a landmark, a heading and labelled fields @cross', async ({ fresh, browserName }) => {
+  test('the sign in page has a landmark, a heading and labelled fields', async ({ fresh }) => {
     const { page } = await fresh();
     await page.goto('/sign-in');
     await expect(page).toHaveTitle(/Sign in/);
@@ -22,14 +22,12 @@ test.describe('sign in and sign out', () => {
     await expect(page.getByLabel('Username')).toBeVisible();
     await expect(page.getByLabel('Password', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show password' })).toBeVisible();
-    // The skip link is the first stop of the keyboard. Safari does not Tab to links unless the person turns that on.
-    if (browserName !== 'webkit') {
-      await page.keyboard.press('Tab');
-      await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
-    }
+    // The skip link is the first stop of the keyboard.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   });
 
-  test('empty fields are explained and the first one gets focus @cross', async ({ fresh }) => {
+  test('empty fields are explained and the first one gets focus', async ({ fresh }) => {
     const { page } = await fresh();
     await page.goto('/sign-in');
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -39,7 +37,7 @@ test.describe('sign in and sign out', () => {
     await expect(page.getByLabel('Username')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  test('a wrong password and an unknown user get the same refusal, and no session @cross', async ({ fresh }) => {
+  test('a wrong password and an unknown user get the same refusal, and no session', async ({ fresh }) => {
     const { page, context } = await fresh();
     await page.goto('/sign-in');
     await submit(page, 'ana', 'not-the-password');
@@ -53,7 +51,7 @@ test.describe('sign in and sign out', () => {
     await expect(page).toHaveURL(/\/sign-in\?next=%2Finbox/);
   });
 
-  test('signing in opens the inbox with the name of the person, and the top bar offers what the role may use @cross', async ({ fresh }) => {
+  test('signing in opens the inbox with the name of the person, and the top bar offers what the role may use', async ({ fresh }) => {
     const { page } = await fresh();
     await page.goto('/sign-in');
     await submit(page, 'ana', PASSPHRASE);
@@ -72,7 +70,7 @@ test.describe('sign in and sign out', () => {
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Setup' })).toBeVisible();
   });
 
-  test('a page that needs a session sends you to sign in and back to it afterwards @cross', async ({ fresh }) => {
+  test('a page that needs a session sends you to sign in and back to it afterwards', async ({ fresh }) => {
     const { page } = await fresh();
     await page.goto('/team');
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fteam/);
@@ -90,7 +88,7 @@ test.describe('sign in and sign out', () => {
     }
   });
 
-  test('signing out ends the session: the inbox, the API and the back button refuse @cross', async ({ as }) => {
+  test('signing out ends the session: the inbox, the API and the back button refuse', async ({ as }) => {
     const ana = await as('ana');
     const { page } = ana;
     await page.goto('/inbox');

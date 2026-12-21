@@ -17,7 +17,7 @@ async function signInThroughTheForm(page: Page, username: string, password: stri
 }
 
 test.describe('adding people', () => {
-  test('an admin adds a person with the form, and that person can sign in @cross', async ({ as, fresh }) => {
+  test('an admin adds a person with the form, and that person can sign in', async ({ as, fresh }) => {
     const { page } = await as('admin');
     await page.goto('/team');
     const add = page.getByRole('region', { name: 'Add a person' });
@@ -95,7 +95,7 @@ test.describe('changing a person', () => {
     await expect(them.page).toHaveURL(/\/inbox$/);
   });
 
-  test('deactivating ends the session on the next request, and reactivating does not bring it back @cross', async ({ as, fresh }) => {
+  test('deactivating ends the session on the next request, and reactivating does not bring it back', async ({ as, fresh }) => {
     const admin = await as('admin');
     const person = await newPerson(admin.api);
     const them = await as(person);
@@ -159,7 +159,7 @@ test.describe('changing a person', () => {
     await expect(attempt.page).toHaveURL(/\/inbox$/);
   });
 
-  test('an agent reads the list and has no add form, no role and no Deactivate @cross', async ({ as }) => {
+  test('an agent reads the list and has no add form, no role and no Deactivate', async ({ as }) => {
     const { page } = await as('ana');
     await page.goto('/team');
     await expect(page.getByTestId('people').getByRole('listitem')).not.toHaveCount(0);

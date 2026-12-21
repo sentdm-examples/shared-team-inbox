@@ -16,7 +16,7 @@ async function listedAsBlocked(page: import('@playwright/test').Page, label: str
 }
 
 test.describe('a send that Sent did not accept', () => {
-  test('CONVERSATION_TEMPLATE_REQUIRED: the reason, the advice and the Blocked filter, cleared by a template @cross', async ({ as }) => {
+  test('CONVERSATION_TEMPLATE_REQUIRED: the reason, the advice and the Blocked filter, cleared by a template', async ({ as }) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api, { channel: 'sms' });
     await mock.outcome({ phone: contact.phone, status: 'BLOCKED', reasonCode: 'CONVERSATION_TEMPLATE_REQUIRED', reason: 'No open conversation with this contact. Send an approved template to start one before sending free-form content.' });

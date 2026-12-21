@@ -9,7 +9,7 @@ const release = (page: import('@playwright/test').Page) => page.getByTestId('rel
 const assignLine = (page: import('@playwright/test').Page, text: string) => page.locator('.assign-line').filter({ hasText: text });
 
 test.describe('who holds a thread', () => {
-  test('Take assigns the thread to the person and Release gives it back @cross', async ({ as }) => {
+  test('Take assigns the thread to the person and Release gives it back', async ({ as }) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api);
     await openThread(page, contact);
@@ -123,7 +123,7 @@ test.describe('who holds a thread', () => {
 });
 
 test.describe('internal notes', () => {
-  test('two people write notes, each sees the other, and only the author or an admin can delete @cross', async ({ as }) => {
+  test('two people write notes, each sees the other, and only the author or an admin can delete', async ({ as }) => {
     const ana = await as('ana');
     const ben = await as('ben');
     const admin = await as('admin');
@@ -200,7 +200,7 @@ test.describe('internal notes', () => {
 });
 
 test.describe('unread and read', () => {
-  test('a new message makes the thread unread for everyone, opening it clears that for everyone, and Mark unread brings it back @cross', async ({ as }) => {
+  test('a new message makes the thread unread for everyone, opening it clears that for everyone, and Mark unread brings it back', async ({ as }) => {
     const ana = await as('ana');
     const ben = await as('ben');
     const contact = await newContact(ana.api, { text: 'First message' });
@@ -255,7 +255,7 @@ test.describe('unread and read', () => {
 });
 
 test.describe('done and open', () => {
-  test('Mark done moves a thread to Done and Reopen brings it back @cross', async ({ as }) => {
+  test('Mark done moves a thread to Done and Reopen brings it back', async ({ as }) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api);
     await page.goto('/inbox');

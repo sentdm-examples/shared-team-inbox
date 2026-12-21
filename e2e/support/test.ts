@@ -36,9 +36,8 @@ function watch(page: Page, found: string[]) {
   });
   page.on('requestfailed', (request) => {
     const url = new URL(request.url());
-    // A navigation or a poll that the page itself cancels is not a failure. Chromium says ERR_ABORTED and Firefox NS_BINDING_ABORTED or
-    // NS_BASE_STREAM_CLOSED when a page is left while its request is still open.
-    if (url.origin === BASE_URL && !/ERR_ABORTED|NS_BINDING_ABORTED|NS_BASE_STREAM_CLOSED|NS_ERROR_ABORT|cancelled|aborted/i.test(request.failure()?.errorText ?? '')) found.push(`request failed ${url.pathname}: ${request.failure()?.errorText}`);
+    // A navigation or a poll that the page itself cancels is not a failure.
+    if (url.origin === BASE_URL && !/ERR_ABORTED|cancelled|aborted/i.test(request.failure()?.errorText ?? '')) found.push(`request failed ${url.pathname}: ${request.failure()?.errorText}`);
   });
 }
 

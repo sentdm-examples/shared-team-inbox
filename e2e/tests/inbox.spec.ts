@@ -5,7 +5,7 @@ import { filterButton, filterCount, row, rows, searchBox } from '../support/ui';
 // What the list shows for the conversations of the demo. These tests only read the seeded threads: the tests that change a thread make their own.
 
 test.describe('the thread list', () => {
-  test('lists the imported conversations with a count on every filter @cross', async ({ as }) => {
+  test('lists the imported conversations with a count on every filter', async ({ as }) => {
     const { page } = await as('ana');
     await page.goto('/inbox');
     await expect(rows(page).first()).toBeVisible();
@@ -20,7 +20,7 @@ test.describe('the thread list', () => {
     await expect(page.getByText(/Last read (just now|\d+ min ago)/)).toBeVisible();
   });
 
-  test('Open and Done always add up to All, and every count matches what the API counts @cross', async ({ as }) => {
+  test('Open and Done always add up to All, and every count matches what the API counts', async ({ as }) => {
     const { page, api } = await as('ana');
     await page.goto('/inbox');
     await expect(filterCount(page, 'all')).toHaveText(/^\d+$/);
@@ -35,7 +35,7 @@ test.describe('the thread list', () => {
     }).toPass(within(20_000));
   });
 
-  test('each filter lists only threads that fit it @cross', async ({ as }) => {
+  test('each filter lists only threads that fit it', async ({ as }) => {
     const { page } = await as('ana');
     await page.goto('/inbox');
     // The tests that run beside this one add threads, and the list shows the newest 40 first, so a seeded thread is found by its name.
@@ -108,7 +108,7 @@ test.describe('the thread list', () => {
     await listed(THREAD.luis.name, true);
   });
 
-  test('search matches a name, the end of a number and the text of a message, and says when nothing matches @cross', async ({ as }) => {
+  test('search matches a name, the end of a number and the text of a message, and says when nothing matches', async ({ as }) => {
     const { page } = await as('ana');
     await page.goto('/inbox');
     await filterButton(page, 'all').click();
@@ -153,7 +153,7 @@ test.describe('the thread list', () => {
     await expect(async () => expect(await rows(page).count()).toBeGreaterThan(matching)).toPass();
   });
 
-  test('opening a row shows that thread and marks the row as the current page @cross', async ({ as }) => {
+  test('opening a row shows that thread and marks the row as the current page', async ({ as }) => {
     const { page } = await as('ana');
     await page.goto('/inbox');
     await searchBox(page).fill(THREAD.priya.name);

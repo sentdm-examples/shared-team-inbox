@@ -17,7 +17,7 @@ test.describe('no page has a console error', () => {
     }
   });
 
-  test('an agent: the start page, the inbox, a thread, the team page and a refused setup page @cross', async ({ as }) => {
+  test('an agent: the start page, the inbox, a thread, the team page and a refused setup page', async ({ as }) => {
     const { page } = await as('ana');
     await page.goto('/');
     await expect(page.getByRole('link', { name: 'Open the inbox' })).toBeVisible();

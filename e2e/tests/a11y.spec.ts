@@ -23,7 +23,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`axe, ${scheme} theme`, () => {
     test.use({ colorScheme: scheme });
 
-    test(`the start page, the sign in page and the 404 page @cross`, async ({ fresh, problems }, info) => {
+    test(`the start page, the sign in page and the 404 page`, async ({ fresh, problems }, info) => {
       problems.allow(/HTTP 404 \/no-such-page/);
       const { page } = await fresh();
       for (const path of ['/', '/sign-in', '/sign-in?expired=1', '/no-such-page']) {
@@ -33,7 +33,7 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
-    test(`the inbox with a thread open: free text, closed window with a blocked banner, opted out @cross`, async ({ as }, info) => {
+    test(`the inbox with a thread open: free text, closed window with a blocked banner, opted out`, async ({ as }, info) => {
       const { page } = await as('ana');
       await page.goto('/inbox');
       await expect(page.getByTestId('thread-row').first()).toBeVisible();
@@ -85,7 +85,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test.describe('landmarks, names and focus', () => {
-  test('the inbox has one banner, one main, a labelled navigation, and a named region for the list and for the thread @cross', async ({ as }) => {
+  test('the inbox has one banner, one main, a labelled navigation, and a named region for the list and for the thread', async ({ as }) => {
     const { page } = await as('ana');
     await openFromList(page, THREAD.daniel.name);
     await openNotes(page);
@@ -118,8 +118,7 @@ test.describe('landmarks, names and focus', () => {
     await expect(page.getByRole('article', { name: /^Message from your team/ }).first()).toBeAttached();
   });
 
-  test('tab order follows the page: skip link, top bar, filters, search, the list, then the thread @cross', async ({ as, browserName }) => {
-    test.skip(browserName === 'webkit', 'Safari does not Tab to links and buttons unless the person turns that on, so its tab order is another one');
+  test('tab order follows the page: skip link, top bar, filters, search, the list, then the thread', async ({ as }) => {
     const { page } = await as('ana');
     await openFromList(page, THREAD.daniel.name);
     await page.goto('/inbox');
@@ -141,7 +140,7 @@ test.describe('landmarks, names and focus', () => {
     expect(names.slice(order.at(-1)! + 1).some((entry) => /^Daniel Okafor|^Chloe Martin|, \d+ unread|\|a$/.test(entry))).toBe(true);
   });
 
-  test('Enter opens the focused thread, and Space or Enter toggles a filter @cross', async ({ as }) => {
+  test('Enter opens the focused thread, and Space or Enter toggles a filter', async ({ as }) => {
     const { page } = await as('ana');
     await page.goto('/inbox');
     const done = filterButton(page, 'done');
@@ -161,7 +160,7 @@ test.describe('landmarks, names and focus', () => {
     await expect(page.getByRole('heading', { level: 1, name: THREAD.ken.name })).toBeVisible();
   });
 
-  test('a dialog holds focus while open and gives it back when it closes @cross', async ({ as }) => {
+  test('a dialog holds focus while open and gives it back when it closes', async ({ as }) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api);
     await openThread(page, contact);

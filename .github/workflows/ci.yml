@@ -44,7 +44,7 @@ jobs:
       - run: npm run audit:deps
       - run: npm run build
 
-  # The browser suite: the offline demo (the app and the mock of Sent) driven through Chromium, Firefox and WebKit with Playwright. It uses no
+  # The browser suite: the offline demo (the app and the mock of Sent) driven through Chrome (Chromium) with Playwright, by the owner's decision. Firefox and Safari are not tested. It uses no
   # secret and calls no real service.
   e2e:
     name: e2e (${{ matrix.group }})
@@ -71,7 +71,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ matrix.group }}-${{ steps.playwright.outputs.version }}
       - name: Install the browsers
-        run: npx playwright install --with-deps ${{ matrix.group == 'browsers' && 'chromium firefox webkit' || 'chromium' }}
+        run: npx playwright install --with-deps chromium
       - name: End to end tests
         run: npm run e2e
         env:

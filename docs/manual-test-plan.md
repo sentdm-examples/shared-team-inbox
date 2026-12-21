@@ -6,7 +6,7 @@ The offline demo is fictional: Maple Street Dental, patients with names and numb
 
 ## What the browser suite already covers
 
-`npm run e2e` drives the offline demo through Chromium, Firefox and WebKit, and through Chromium at 390 pixels with touch, with Playwright. It runs in CI. A person does not need to repeat the steps below that it covers, and only needs to look at what it cannot judge. The table says which part of Part A each spec file runs.
+`npm run e2e` drives the offline demo through Chrome (Chromium) on the desktop and at 390 pixels with touch, with Playwright. It runs in CI. Firefox and Safari are not tested, by the owner's decision. A person does not need to repeat the steps below that it covers, and only needs to look at what it cannot judge. The table says which part of Part A each spec file runs.
 
 | Part | Spec files in `e2e/tests/` | What is still for a person |
 | --- | --- | --- |

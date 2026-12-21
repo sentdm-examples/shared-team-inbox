@@ -8,7 +8,7 @@ const assignLine = (page: import('@playwright/test').Page) => page.locator('.ass
 
 test.describe('two people at once', () => {
   for (const round of [1, 2, 3]) {
-    test(`both press Take on the same thread together: one wins, the other is told why (round ${round}) @cross`, async ({ as }) => {
+    test(`both press Take on the same thread together: one wins, the other is told why (round ${round})`, async ({ as }) => {
       const ana = await as('ana');
       const ben = await as('ben');
       const contact = await newContact(ana.api);

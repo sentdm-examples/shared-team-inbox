@@ -28,7 +28,7 @@ The response shapes in `scripts/mock-sent.ts` and the types in `src/sent.ts` com
 - A deploy of this repository to Render or Vercel. The Docker image was not run for amd64.
 - RCS and MMS at all. The account I read had neither.
 - Anything with a sender profile (`SENT_PROFILE_ID`) against real Sent.
-- Firefox on the maintainer's Mac: Playwright's Firefox build does not start there (`Could not find profile folder`), so the Firefox runs of the browser suite happen in CI only. Safari on an iPhone, a screen reader and a real phone were not used.
+- Browser tests run on Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested, and neither are a screen reader, Safari on an iPhone and a real phone.
 
 [Going live](going-live.md) lists the checks that close these gaps and the order to run them in.
 

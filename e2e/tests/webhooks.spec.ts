@@ -13,7 +13,7 @@ const ROOT = new URL('../..', import.meta.url).pathname;
 const simulate = (...args: string[]) => run('npm', ['run', '--silent', 'simulate', '--', ...args], { cwd: ROOT, env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', SENT_BASE_URL: MOCK_URL } });
 
 test.describe('what arrives from Sent', () => {
-  test('a message from the mock shows up without a reload: the row, the unread mark and the open thread @cross', async ({ as }) => {
+  test('a message from the mock shows up without a reload: the row, the unread mark and the open thread', async ({ as }) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api, { text: 'First' });
     await page.goto('/inbox');

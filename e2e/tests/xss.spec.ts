@@ -31,7 +31,7 @@ async function nothingRan(page: Page) {
 }
 
 test.describe('text is text', () => {
-  test('a message from a contact, in the thread, the list preview and the search @cross', async ({ as }) => {
+  test('a message from a contact, in the thread, the list preview and the search', async ({ as }) => {
     const { page, api } = await as('ana');
     await guard(page);
     const contact = await newContact(api);
@@ -55,7 +55,7 @@ test.describe('text is text', () => {
     await nothingRan(page);
   });
 
-  test('a reply, a note and a label typed by staff @cross', async ({ as }) => {
+  test('a reply, a note and a label typed by staff', async ({ as }) => {
     const { page, api } = await as('ben');
     await guard(page);
     const contact = await newContact(api, { channel: 'sms' });
