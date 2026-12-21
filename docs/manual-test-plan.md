@@ -155,3 +155,73 @@ Still for a person: a closed WhatsApp window and the template only reply (it nee
 3. Register the webhook and set the secret as in C2, then redeploy.
 
 The deploy buttons were not clicked by the maintainers. Treat all of Part C as not observed until you have run it.
+
+
+## Record of runs before the pull request
+
+Moved here from the pull request description so the facts stay in the repository. Counts are those of the pull request at the time; the head's own numbers are in the pull request.
+
+### Offline and read only runs
+
+- `npm run check` (typecheck of app, scripts and tests, Biome, prose lint, tests, `npm audit`): clean. `npm test`: 475 tests, 472 pass and 3 skip on SQLite (the three Postgres only tests). On Postgres 17 (local throwaway cluster, each test app in its own schema): 475 tests, 475 pass. `npm audit`: 0 vulnerabilities. `npm run build`: passes.
+- `render.yaml` validated against Render's published schema (https://render.com/schema/render.yaml.json, fetched 2026-12-18) with 0 errors, and a deliberately wrong plan fails the same check.
+- Docker (2026-12-18, arm64): an image built from a copy where every file had mode 600 served `/sign-in` and the font, reported healthy, imported the 15 demo conversations from the mock, showed a text posted by the mock as an unread thread, and kept it after a restart with a volume. The image and the volume were removed afterwards.
+- Browser pass on a fresh clone of this branch (README quick start, `npm install` then `npm run demo`), headless Chromium: 41 scripted checks on the 1440 pixel layout (sign in and a wrong password, every filter and its count, search by text, number and channel, a reply with Ctrl+Enter that comes back as Delivered through the mock's webhook, take and release, the template form for a closed window and its delivery, Mark handled, the opted out composer, notes with markup shown as text, mark unread and done, an agent refused on setup, sign out, the admin pages, a missing cookie). 39 passed. The 2 that failed were wrong expectations of my script (the unread count at the start is 6, and I read the wrong message for the markup check), not app faults. Every page was also looked at at 1440 and 390 pixels in light and dark with no console errors; the README renders on github.com in light and dark with all 18 images loading.
+- Live reads, read only, 2026-12-18, with the Sent demo account: `GET /v3/me`, `GET /v3/conversations` (197 messages of 27 contacts over 2 pages), `GET /v3/conversations/{id}` (the id derived as the docs describe returned exactly that contact's 5 messages), `GET /v3/contacts/{id}`, `GET /v3/templates` (61) and `GET /v3/webhooks`. The shapes in the code and the mock come from these reads. Findings worth a reviewer's eye: the endpoint returns a flat list of messages, not conversations; `message_body` is an object; `reason_code` and `reason` appear on a few messages although the docs table omits them; a blocked free text send had channel `auto`; a WhatsApp inbound can have empty content.
+- Nothing was written at Sent by those reads on 2026-12-18. The live run with one handset on 2026-12-21 is in Part B above.
+
+### Update 2026-12-20: visible browser run
+
+The offline demo (`npm run demo`, 15 fictional conversations, mock Sent) was driven in a real Chrome window by a Playwright script, one step at a time: 14 of 14 checks pass. They cover sign in and a wrong password, the filter counts, a reply with Ctrl+Enter reaching Delivered, the closed WhatsApp window with its blocked reason and a template reply with the values filled in, the opted out banner with replies off, Take and Release, a note containing markup shown as text with nothing executed, search and the Blocked filter, a live inbound message appearing as a thread, sign out, a lockout of one user while another can still sign in, and the admin Setup and Team pages. The run found one defect: `npm run simulate` and `npm run mock:sent` stopped with `node: .env: not found` in a clean clone, fixed in `1518cd4`. This is an offline run: no real Sent send, no real webhook delivery, no handset.
+
+
+### Browser tests (Playwright)
+
+The browser tests run on Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested.
+
+`e2e/` drives the offline demo (`npm run demo:production`, the mock of Sent on its own port, a clean database per run) through Chromium on the desktop and at 390 by 844 with touch. `npm run e2e`, `npm run e2e:headed` (slow motion), `npm run e2e:report`. CI runs it as the `e2e` job in two matrix groups, `browsers` and `exclusive`, in parallel, each with an app of its own. No secret, no call to real Sent.
+
+Results on the head `d6825c4`, CI run 50751344896 (2026-12-21): `build`, `e2e (browsers)` and `e2e (exclusive)` pass, and the `CodeQL` and `Dependency review` runs of the same commit pass. Code scanning shows 0 open alerts. 189 tests passed (159 in `e2e (browsers)`, 30 in `e2e (exclusive)`), and the numbers below are unchanged from the earlier head `52f3d2db50b07c8829deeb8f8370b009d386a7cd`:
+
+| Job and project | Passed |
+| --- | ---: |
+| browsers: chromium desktop (every test) | 150 |
+| browsers: phone (Chromium 390 by 844, touch) | 5 |
+| exclusive: faults at Sent | 9 |
+| exclusive: setup checks in each state | 7 |
+| exclusive: 500 threads | 5 |
+| exclusive: variant apps | 5 |
+
+Each job also runs 4 sign in steps that make the sessions. `browsers` takes 3.0 minutes and `exclusive` 2.7, in parallel. Locally `npm run check` passed with 493 tests (490 passed, 3 skipped Postgres only tests) and `npm run build` passed.
+
+#### Bugs found by the suite and fixed
+
+- A take that lost a race answered 403 "only the holder can hand it over". It is now 409 `assignee_changed` (`src/inbox.ts`, `tests/inbox.test.ts`, `race.spec.ts`).
+- Right to left text (Hebrew, Arabic) was laid out left to right. `dir="auto"` on messages, notes, titles, previews and the two text boxes (`reply.spec.ts`).
+- A reply in the same second as Mark done did not reopen the thread, because webhook times are to the second (`src/sql-store.ts`, `tests/store.test.ts`).
+- A send that Sent never answered could take up to 47 seconds (my estimate from the client defaults, not measured) while the route is stopped at 30. One try is 10 seconds with one retry (`src/bootstrap.ts`, `tests/config.test.ts`, `faults.exclusive.spec.ts`).
+- **The list paged wrongly when many threads shared a second** (`many.exclusive.spec.ts`, 500 threads in 2 seconds): the key of the list changed after the first read of Sent, because a webhook gives a message time to the second and a read of `GET /v3/conversations` replaces it with the exact time. A thread moved in the middle of paging and rows repeated or were skipped. The key is now the second of the last message, then the id (`src/sql-store.ts`); a unit test pages while the times become exact and failed before the change (`tests/store.test.ts`). The thread order within one second is by id (see `docs/limitations.md`).
+- Search was too loose: the digits of any search were matched against phone numbers, so `bulk abc number 137 end` found every number containing 137. Only a search made of digits and number punctuation looks in the numbers now (`src/sql-store.ts`, unit test failed before).
+- A new thread arriving after Load more made the last thread of the first page vanish from the list. The extra pages are read again from the new end of the first page (`components/ThreadListPane.tsx`, `many.exclusive.spec.ts`).
+- A 200 answer that could not be read was taken as an empty answer and crashed the list in WebKit (`lib/client/api.ts`, `tests/format.test.ts`).
+- axe, serious: thread rows failed label in name, the message list could not be scrolled with the keyboard, contrast of the info pill, filter counts, green, amber and red on a selected row, placeholders and the delete button in the dark theme, and the corner marks widened the page by 5 pixels on a phone. Messages now say who wrote them, and the inbox without a thread has a heading.
+- The mock answered a wrong key with `AUTH_001`; the error catalog says `AUTH_002`.
+
+- A stack test that moved a sent message to BLOCKED after the send raced with the mock's 30 ms delivery and failed once on the Postgres run of CI, because DELIVERED is final. The mock is now told in advance that the send ends BLOCKED (`tests/stack.test.ts`).
+
+#### What an open tab costs (measured 2026-12-21, offline demo)
+
+One tab with the list and a thread open makes 21 requests a minute and transfers about 130 KB a minute. A poll of the list (first page of 40) is 11.6 KB with 23 threads and 16.9 KB with 524 threads, answered in 5 ms (median of 10; 10 ms with 23). Every poll sends the whole page, and there is no ETag, because what changes with the clock (the WhatsApp countdown, the time of the last read) would have to be left out of the version. Details are in `docs/limitations.md`.
+
+#### Still unverified
+
+- Firefox and Safari are not tested, by the owner's decision. No screen reader, and the pages were not driven on a phone. The Playwright suite runs against the offline mock only: nothing of it touched real Sent. The live run above was a separate session.
+
+### Decisions for the reviewer
+
+- Per user accounts rather than one operator password: it adds about 300 lines (users, sessions, a team page) and gives honest "mine", notes and take over. Say if you prefer the smaller shape.
+- Render plans are the paid ones ($7 web, $6 database, read on https://render.com/pricing on 2026-12-18) because a free database expires after 30 days and this one holds notes and owners. The reasoning is in the file.
+- The opt out flag is also inferred from the last default consent keyword in the history (STOP, CANCEL, UNSUBSCRIBE, QUIT, END and the opt in words), unless a newer contact event or a read of the contact says otherwise, so a first import shows an opt out that is already in the messages. Custom keywords are not known. The alternative is to wait for `contact.*` events or one `GET /v3/contacts/{id}` per thread.
+- Read state is shared per thread, not per person, and the browser polls instead of using push. Both are listed in limitations.
+- The first read of an empty store marks what it imports as read, so a new install does not open with every thread unread.
+- Topics and the repository description are not changed here. Suggestions are in the PR comments.
