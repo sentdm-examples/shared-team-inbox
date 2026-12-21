@@ -70,7 +70,7 @@ export default defineConfig({
           { name: 'faults', use: { ...devices['Desktop Chrome'] }, testMatch: /faults\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: GROUP === 'all' ? [...ENGINES, 'phone'] : ['setup'] },
           { name: 'setup-checks', use: { ...devices['Desktop Chrome'] }, testMatch: /setup\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: ['faults'] },
           { name: 'many-threads', use: { ...devices['Desktop Chrome'] }, testMatch: /many\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: ['setup-checks'] },
-          { name: 'variants', use: { ...devices['Desktop Chrome'] }, testMatch: /variants\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: ['many-threads'] },
+          { name: 'variants', use: { ...devices['Desktop Chrome'] }, testMatch: /variants\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: ['setup-checks'] },
         ]),
   ],
 });
