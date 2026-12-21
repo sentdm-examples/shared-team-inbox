@@ -227,8 +227,8 @@ test.describe('unread and read', () => {
     // Mark unread puts the last message back as unread, for both.
     await ben.page.getByTestId('mark-unread').click();
     await expect(unread(ana.page)).toHaveAccessibleName(new RegExp(`${contact.label}.*1 unread`), within(15_000));
-    // Ben stays on the page and it is not marked read again behind his back.
-    await expect(row(ben.page, contact.label)).toHaveCount(0);
+    // Ben stays on the thread, and its next poll does not mark it read again behind his back.
+    await ben.page.waitForResponse((response) => response.url().endsWith(`/api/threads/${contact.id}`) && response.request().method() === 'GET', within(15_000));
     expect((await ana.api.thread(contact.id)).body.unread).toBeGreaterThan(0);
   });
 

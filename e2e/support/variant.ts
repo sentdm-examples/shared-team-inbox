@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,7 +19,7 @@ interface Options {
 
 const options = JSON.parse(process.argv[2] ?? '{}') as Options;
 const root = join(import.meta.dirname, '..', '..');
-const appPort = await pickFreePort(5000 + Math.floor(Math.random() * 2000), isPortFree);
+const appPort = await pickFreePort(5000 + randomInt(2000), isPortFree);
 const mockPort = await pickFreePort(appPort + 1, isPortFree, [appPort]);
 const dir = await mkdtemp(join(tmpdir(), 'inbox-variant-'));
 const secrets = generateSecrets();

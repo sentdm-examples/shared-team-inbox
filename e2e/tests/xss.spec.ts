@@ -73,12 +73,14 @@ test.describe('text is text', () => {
     await expect(page.getByRole('dialog', { name: 'Delete this note?' }).locator('.note-text')).toHaveText(note);
     await page.keyboard.press('Escape');
 
-    const label = '<b>Bold</b> <img src=x onerror=window.__xss=1>';
+    const token = unique('label').replace(' ', '-');
+    const label = `<b>Bold</b> ${token} <img src=x onerror=window.__xss=1>`;
     await page.getByRole('button', { name: 'Edit label' }).click();
     await page.getByRole('textbox', { name: 'Label for this contact' }).fill(label);
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(threadTitle(page)).toHaveText(label);
     await page.goto('/inbox');
+    await searchBox(page).fill(token);
     await expect(row(page, '<b>Bold</b>')).toBeVisible();
     await nothingRan(page);
   });

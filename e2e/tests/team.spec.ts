@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { type Page, request } from '@playwright/test';
 import { newContact, newPerson } from '../support/api';
 import { BASE_URL } from '../support/env';
@@ -25,7 +26,7 @@ test.describe('adding people', () => {
     await expect(add.getByText('Enter a password.')).toBeVisible();
     await expect(field(page, 'Username').first()).toBeFocused();
 
-    const suffix = `${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 5)}`;
+    const suffix = `${Date.now().toString(36).slice(-4)}${randomBytes(2).toString('hex')}`;
     const username = `e2e-add-${suffix}`;
     const name = `Added ${suffix}`;
     await add.getByLabel('Username').fill(username);

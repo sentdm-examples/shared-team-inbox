@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { type APIRequestContext, expect, type PlaywrightWorkerArgs } from '@playwright/test';
 import type { ThreadDetail, ThreadList, ThreadSummary, UserView } from '../../lib/client/types';
 import { authFile, BASE_URL, FACTOR, PASSPHRASE } from './env';
@@ -99,7 +100,7 @@ export interface NewContact {
 }
 
 let counter = 0;
-export const unique = (prefix: string) => `${prefix} ${Date.now().toString(36).slice(-4)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+export const unique = (prefix: string) => `${prefix} ${Date.now().toString(36).slice(-4)}${(counter++).toString(36)}${randomBytes(2).toString('hex')}`;
 
 // A new number with one inbound text, already a thread in the app, and a label so the thread has a name of its own.
 export async function newContact(api: AppApi, options: { text?: string; channel?: 'sms' | 'whatsapp' | 'rcs'; label?: string; at?: number } = {}): Promise<NewContact> {
@@ -114,7 +115,7 @@ export async function newContact(api: AppApi, options: { text?: string; channel?
 
 // A person of the suite's own, so a test can change or lose it without touching the staff of the demo.
 export async function newPerson(admin: AppApi, role: 'agent' | 'admin' = 'agent'): Promise<{ username: string; displayName: string; password: string; id: string; role: string }> {
-  const suffix = `${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 6)}`;
+  const suffix = `${Date.now().toString(36).slice(-4)}${randomBytes(3).toString('hex')}`;
   const person = { username: `e2e-${suffix}`, displayName: `Person ${suffix}`, password: `pass-${suffix}-long`, role };
   const created = await admin.post<UserView>('/api/team', person);
   expect(created.status, JSON.stringify(created.body)).toBe(201);

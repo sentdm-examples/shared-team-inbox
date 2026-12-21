@@ -14,12 +14,14 @@ test.setTimeout(240_000);
 const BULK = 300;
 let run = '';
 const phones: string[] = [];
+let failedBefore = 0;
 
 async function seed(api: AppApi) {
   run = Date.now().toString(36).slice(-5);
   // Numbers in the fictional range: +1 AAA 555 01NN, 100 per area code.
   for (let index = 0; index < BULK; index++) phones.push(`+1${300 + Math.floor(index / 100)}55501${String(index % 100).padStart(2, '0')}`);
   const before = (await api.threads('filter=all&limit=1')).body.counts.all;
+  failedBefore = (await mock.state()).counts.failedDeliveries ?? 0;
   for (let start = 0; start < BULK; start += 25) {
     await Promise.all(
       phones.slice(start, start + 25).map((phone, offset) => {
@@ -37,8 +39,9 @@ test('300 threads arrive through signed webhooks and are counted', async ({ as }
   const counts = (await api.threads('filter=all&limit=1')).body.counts;
   expect(counts.all).toBeGreaterThanOrEqual(BULK + 15);
   expect(counts.open + counts.done).toBe(counts.all);
-  const failed = (await mock.state()).counts.failedDeliveries;
-  expect(failed, 'every webhook was answered with a 2xx').toBe(0);
+  // The faults project failed some deliveries on purpose before this test. None of the 300 may have failed.
+  const failed = ((await mock.state()).counts.failedDeliveries ?? 0) - failedBefore;
+  expect(failed, 'every webhook of the 300 was answered with a 2xx').toBe(0);
 });
 
 test('the list pages in 40s with no thread twice and none missing, newest first', async ({ as }) => {
