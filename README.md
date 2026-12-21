@@ -2,10 +2,6 @@
   <img src="docs/banner.svg" alt="Shared team inbox for SMS, WhatsApp and RCS: one thread per contact, human replies, a WhatsApp 24 hour window indicator and template replies, on the Sent API" width="100%">
 </p>
 
-<p align="center">
-  <img src="docs/demo.gif" alt="A 35 second recording of the offline demo: a text arrives and shows as unread, a teammate takes the thread and replies, the reply goes to delivered, an internal note is added, a WhatsApp thread with a closed window offers only a template, and a STOP turns replies off" width="800">
-</p>
-
 # Shared Team Inbox for SMS and WhatsApp: an open source Next.js example on Sent
 
 **An open source shared team inbox for SMS, WhatsApp and RCS, in TypeScript and Next.js, on [Sent](https://sent.dm).** Several teammates answer the same customers in one place: every contact is one thread whichever channel they write on, a teammate takes or releases a thread, replies as a person, leaves internal notes and sees the WhatsApp 24 hour window as a countdown. When the window is closed the reply form becomes an approved template form, and when Sent blocks or refuses a message the thread shows Sent's own reason. Conversations are read from `GET /v3/conversations` and kept fresh by signed `message.received`, status and `message.blocked` webhooks, with a replay window and deduplication. It runs offline with `npm run demo`, on SQLite or Postgres, and on Render, Vercel or Docker.
@@ -80,6 +76,10 @@ Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no 
 ```
 
 Sign in as Ana and open Priya Raman: her last WhatsApp message is more than 24 hours old, so the form asks for a template and the thread shows the reason Sent gave. Open Daniel Okafor: the window is open and free text is allowed. A text from a new number arrives through the mock with `SENT_BASE_URL=http://127.0.0.1:4010 npm run simulate -- inbound +12125550123 'Hello, are you open Saturday?'`. Ctrl+C stops the demo and deletes the temporary files.
+
+<p align="center">
+  <img src="docs/demo.gif" alt="A 35 second recording of the offline demo: a text arrives and shows as unread, a teammate takes the thread and replies, the reply goes to delivered, an internal note is added, a WhatsApp thread with a closed window offers only a template, and a STOP turns replies off" width="800">
+</p>
 
 The mock plays Sent for the routes the app calls (`/v3/me`, `/v3/conversations`, `/v3/contacts`, `/v3/templates`, `/v3/webhooks`, `POST /v3/messages`) and posts signed webhooks. It applies the conversation rules the Sent docs state, and nothing else. [Where the mock differs from real Sent](docs/features.md#where-the-mock-differs-from-real-sent) lists the gaps. The app runs in development mode, so a page compiles the first time it opens. `npm run demo:production` builds first, and `npm run demo -- --verbose` shows the output of the app and the mock. `DEMO_APP_PORT` and `DEMO_MOCK_PORT` choose the ports, and a chosen port is never searched past. The mock also has control routes for tests, listed at the top of `scripts/mock-sent.ts`: faults at the Sent API, forced outcomes for a send, and the webhook settings that `GET /v3/webhooks` reports.
 
