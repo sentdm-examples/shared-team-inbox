@@ -14,7 +14,8 @@ const slow = Number(process.env.E2E_SLOW ?? 0);
 // E2E_TIMEOUT_FACTOR=3 triples every timeout, for a machine that is busy with other work.
 const factor = Number(process.env.E2E_TIMEOUT_FACTOR ?? 1);
 // E2E_GROUP=browsers runs the browser projects, E2E_GROUP=exclusive the tests that change what every other test sees. Both together is the default.
-// CI runs the two groups as two jobs, each with an app of its own.
+// E2E_GROUP=engines runs only the smoke subset on Firefox, WebKit and WebKit with an iPhone 13 profile (npx playwright install firefox webkit). It is not part of
+// the default. CI runs the groups as three jobs, each with an app of its own.
 const GROUP = process.env.E2E_GROUP ?? 'all';
 const ci = Boolean(process.env.CI);
 
@@ -25,7 +26,8 @@ export default defineConfig({
   expect: { timeout: 10_000 * factor },
   fullyParallel: true,
   forbidOnly: ci,
-  retries: ci ? 1 : 0,
+  // The engine smoke job does not retry: a test that fails there fails the job, so a flake cannot hide.
+  retries: ci && GROUP !== 'engines' ? 1 : 0,
   workers: ci ? 3 : undefined,
   reporter: ci ? [['github'], ['list'], ['html', { open: 'never', outputFolder: './playwright-report' }], ['json', { outputFile: './test-results/results.json' }]] : [['list'], ['html', { open: 'never', outputFolder: './playwright-report' }]],
   use: {
@@ -50,13 +52,13 @@ export default defineConfig({
   },
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
-    ...(GROUP === 'exclusive'
+    ...(GROUP === 'exclusive' || GROUP === 'engines'
       ? []
       : [
-          { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: [/auth\.setup\.ts/, /\.exclusive\.spec\.ts/, /\.phone\.spec\.ts/], dependencies: ['setup'] },
+          { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: [/auth\.setup\.ts/, /\.exclusive\.spec\.ts/, /\.phone\.spec\.ts/, /\.smoke\.spec\.ts/], dependencies: ['setup'] },
           { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }, testMatch: /\.phone\.spec\.ts/, dependencies: ['setup'] },
         ]),
-    ...(GROUP === 'browsers'
+    ...(GROUP === 'browsers' || GROUP === 'engines'
       ? []
       : [
           // Each of these changes what every other test would see, so they run one after the other, and after the browser projects when both groups run.
@@ -65,5 +67,13 @@ export default defineConfig({
           { name: 'many-threads', use: { ...devices['Desktop Chrome'] }, testMatch: /many\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: ['setup-checks'] },
           { name: 'variants', use: { ...devices['Desktop Chrome'] }, testMatch: /variants\.exclusive\.spec\.ts/, fullyParallel: false, dependencies: ['setup-checks'] },
         ]),
+    ...(GROUP === 'engines'
+      ? [
+          // WebKit with an iPhone 13 profile approximates Safari on iOS. It is not a real iPhone.
+          { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /\.smoke\.spec\.ts/, dependencies: ['setup'] },
+          { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /\.smoke\.spec\.ts/, dependencies: ['setup'] },
+          { name: 'webkit-iphone', use: { ...devices['iPhone 13'] }, testMatch: /\.smoke\.spec\.ts/, dependencies: ['setup'] },
+        ]
+      : []),
   ],
 });

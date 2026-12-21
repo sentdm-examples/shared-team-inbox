@@ -1,9 +1,10 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { newContact, unique } from '../support/api';
-import { THREAD } from '../support/env';
+import { audit } from '../support/axe';
+import { THREAD, within } from '../support/env';
+import { mock } from '../support/mock';
 import { expect, test } from '../support/test';
-import { message, openThread, replyBox, row, searchBox, sendButton } from '../support/ui';
+import { addNote, message, openThread, replyBox, row, searchBox, sendButton } from '../support/ui';
 
 // A phone: 390 by 844, touch, Chromium. The list shows alone, a thread shows alone with a way back, nothing scrolls sideways, and the
 // composer can be reached and used with a finger.
@@ -64,26 +65,46 @@ test.describe('on a phone', () => {
     expect(await noSidewaysScroll(nobody.page)).toBe(true);
   });
 
-  test('axe finds nothing serious or critical at this width, with the touch target rule on', async ({ as }, info) => {
-    const { page } = await as('admin');
-    const audit = async (what: string) => {
-      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
-      const bad = results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical').map((violation) => `${violation.impact} ${violation.id}: ${violation.nodes.slice(0, 3).map((node) => node.target.join(' ')).join(' ; ')}`);
-      for (const violation of results.violations.filter((entry) => entry.impact !== 'serious' && entry.impact !== 'critical')) info.annotations.push({ type: `axe ${what}`, description: `${violation.impact} ${violation.id}` });
-      expect(bad, `axe on ${what}`).toEqual([]);
-    };
+  test('axe finds nothing serious or critical at this width, with the touch target rule on', async ({ as, fresh }, info) => {
+    const nobody = await fresh();
+    await nobody.page.goto('/sign-in');
+    await expect(nobody.page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+    await audit(nobody.page, 'the sign in page', info);
+
+    const { page, api } = await as('admin');
     await page.goto('/inbox');
     await expect(page.getByTestId('thread-row').first()).toBeVisible();
-    await audit('the list');
+    await audit(page, 'the list', info);
+
+    // A thread with free text, and its notes.
+    const open = await newContact(api, { channel: 'sms', text: 'Hello from a phone' });
+    await openThread(page, open);
+    await expect(replyBox(page)).toBeVisible();
+    await audit(page, 'a thread with the composer', info);
+    await addNote(page, unique('A note at phone width'));
+    await audit(page, 'a thread with notes open', info);
+
+    // The closed window, with the failed message and the template picker.
+    await page.goto('/inbox');
     await searchBox(page).fill(THREAD.priya.name);
     await row(page, THREAD.priya.name).tap();
     await expect(page.getByTestId('blocked-banner')).toBeVisible();
-    await audit('a thread');
+    await audit(page, 'a closed window with a blocked banner', info);
+    await page.getByRole('combobox', { name: 'Template' }).selectOption({ label: 'reopen_conversation' });
+    await audit(page, 'the template picker with its variables', info);
+
+    // An opted out contact.
+    const stopped = await newContact(api, { channel: 'sms' });
+    await openThread(page, stopped);
+    await mock.inbound({ from: stopped.phone, text: 'STOP' });
+    await expect(page.getByTestId('optout-banner')).toBeVisible(within(15_000));
+    await audit(page, 'an opted out thread', info);
+
     await page.goto('/team');
     await expect(page.getByTestId('people')).toBeVisible();
-    await audit('the team page');
+    await audit(page, 'the team page', info);
     await page.goto('/setup');
     await expect(page.getByTestId('setup-webhook')).toBeVisible();
-    await audit('the setup page');
+    await audit(page, 'the setup page', info);
   });
 });

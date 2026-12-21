@@ -1,23 +1,14 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
 import { newContact, unique } from '../support/api';
+import { audit } from '../support/axe';
 import { THREAD, within } from '../support/env';
 import { mock } from '../support/mock';
 import { expect, test } from '../support/test';
 import { addNote, filterButton, notes, openFromList, openNotes, openThread, searchBox, sendReply } from '../support/ui';
 
-// A light accessibility check with axe on every page and on the states that change what a page holds. The test fails on a serious or a
-// critical violation. Moderate and minor ones are attached to the report and do not fail the test. No rule is switched off.
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-
-async function audit(page: Page, what: string, info: { annotations: { type: string; description?: string }[] }) {
-  // A dialog scales in over a third of a second. Axe measures size and colour, so it waits for the animation to end.
-  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  const format = (violation: (typeof results.violations)[number]) => `${violation.impact} ${violation.id}: ${violation.help} | ${violation.nodes.slice(0, 3).map((node) => node.target.join(' ')).join(' ; ')}`;
-  for (const violation of results.violations.filter((entry) => entry.impact !== 'serious' && entry.impact !== 'critical')) info.annotations.push({ type: `axe ${what}`, description: format(violation) });
-  expect(results.violations.filter((entry) => entry.impact === 'serious' || entry.impact === 'critical').map(format), `axe on ${what}`).toEqual([]);
-}
+// An accessibility check with axe on every page and on the states that change what a page holds (see support/axe.ts: it fails on a serious or a critical
+// violation, and no rule is switched off), the accessibility tree of the thread view, landmarks, names and focus. It is an automated scan and checks of
+// accessible names. It is not a session with a screen reader: VoiceOver, NVDA and JAWS were not run.
+const HOUR = 3_600_000;
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`axe, ${scheme} theme`, () => {
@@ -219,5 +210,102 @@ test.describe('landmarks, names and focus', () => {
     await page.getByRole('button', { name: 'Show current password' }).click();
     await expect(page.getByRole('button', { name: 'Show current password' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByLabel('Current password', { exact: true })).toHaveAttribute('type', 'text');
+  });
+});
+
+// The accessibility tree of the thread view, as a screen reader is given it. The checks name the controls, the banners and the status of a message, so a
+// change that drops an accessible name fails here. A template lists the nodes that must be there in order, and anything else on the page is allowed.
+test.describe('the thread view in the accessibility tree', () => {
+  test('an open WhatsApp window: the controls, the messages, the window banner, the channel switch and the composer have names', async ({ as }) => {
+    const { page, api } = await as('ana');
+    const contact = await newContact(api, { channel: 'whatsapp', text: 'Do you have an opening today?' });
+    await openThread(page, contact);
+    await expect(page.getByRole('region', { name: 'Thread', exact: true })).toMatchAriaSnapshot(`
+      - heading "${contact.label}" [level=1]
+      - button "Edit label"
+      - button "Take"
+      - button "Mark done"
+      - button "Mark unread"
+      - button "Refresh this thread"
+      - group: /Internal notes \\(0\\)/
+      - log "Messages":
+        - article "Message from the contact":
+          - paragraph: Do you have an opening today?
+          - text: WhatsApp
+      - paragraph:
+        - strong: /WhatsApp window open, closes in/
+      - text: Reply on
+      - combobox "Reply on":
+        - option "WhatsApp" [selected]
+      - button "Reply with a template instead"
+      - text: Reply text
+      - textbox "Reply text"
+      - button "Send" [disabled]
+    `);
+  });
+
+  test('a sent reply says who wrote it and its status, in words', async ({ as }) => {
+    const { page, api } = await as('ana');
+    const contact = await newContact(api, { channel: 'sms' });
+    await openThread(page, contact);
+    const text = unique('Status chip');
+    await sendReply(page, text);
+    await expect(page.getByTestId('message').filter({ hasText: text })).toHaveAttribute('data-status', /DELIVERED|READ/, within(20_000));
+    await expect(page.getByRole('log', { name: 'Messages' })).toMatchAriaSnapshot(`
+      - article /Message from your team/:
+        - paragraph: ${text}
+        - text: SMS
+        - time
+        - text: /Delivered|Read/
+    `);
+  });
+
+  test('a closed WhatsApp window: the banner, the failed message with its code, and the template picker have names, and there is no free text box', async ({ as }) => {
+    const { page, api } = await as('ana');
+    const contact = await newContact(api, { channel: 'whatsapp', text: 'Can I change my visit?', at: 30 * HOUR });
+    await openThread(page, contact);
+    await expect(page.getByRole('region', { name: 'Thread', exact: true })).toMatchAriaSnapshot(`
+      - heading "${contact.label}" [level=1]
+      - paragraph:
+        - strong: /WhatsApp window closed since/
+      - text: Reply on
+      - combobox "Reply on"
+      - text: Template
+      - combobox "Template":
+        - option "Choose a template" [selected]
+        - option "reopen_conversation"
+      - button "Send template" [disabled]
+    `);
+    await expect(page.getByRole('textbox', { name: 'Reply text' })).toHaveCount(0);
+  });
+
+  test('a blocked message: the alert names the code, the reason and the way out', async ({ as }) => {
+    const { page } = await as('ana');
+    await openFromList(page, THREAD.priya.name);
+    await expect(page.getByRole('alert').filter({ hasText: 'The last message failed' })).toMatchAriaSnapshot(`
+      - alert:
+        - paragraph:
+          - strong: The last message failed
+          - code: WHATSAPP_TEMPLATE_REQUIRED
+        - paragraph: Only a template message can be sent outside the 24-hour customer service window
+        - button "Mark handled"
+    `);
+  });
+
+  test('an opted out contact: the banner says so, and the composer and the Send button are disabled with their names', async ({ as }) => {
+    const { page, api } = await as('ana');
+    const contact = await newContact(api, { channel: 'sms' });
+    await openThread(page, contact);
+    await mock.inbound({ from: contact.phone, text: 'STOP' });
+    await expect(page.getByTestId('optout-banner')).toBeVisible(within(15_000));
+    await expect(page.getByRole('region', { name: 'Thread', exact: true })).toMatchAriaSnapshot(`
+      - paragraph:
+        - strong: /This contact opted out/
+      - combobox "Reply on"
+      - paragraph: Replies are off because this contact opted out.
+      - text: Reply text
+      - textbox "Reply text" [disabled]
+      - button "Send" [disabled]
+    `);
   });
 });

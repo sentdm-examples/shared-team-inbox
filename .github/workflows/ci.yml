@@ -128,3 +128,45 @@ jobs:
         run: |
           docker logs inbox || true
           docker stop inbox || true
+
+  # A short smoke subset on Firefox, WebKit and WebKit with an iPhone 13 profile (sign in, a message arrives without a refresh, take and reply, a note, a template
+  # on a closed window, STOP and START). The full suite stays on Chrome. WebKit with an iPhone viewport approximates Safari on iOS and is not a real iPhone. This job does
+  # not retry, so a flaky test fails it instead of passing on a second try.
+  e2e-engines:
+    name: e2e (firefox and webkit smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-engines-${{ steps.playwright.outputs.version }}
+      - name: Install Firefox and WebKit
+        run: npx playwright install --with-deps firefox webkit
+      - name: Smoke tests
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_GROUP: engines
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-engines
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
