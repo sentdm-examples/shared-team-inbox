@@ -6,18 +6,35 @@ import { within } from '../support/env';
 import { expect, test } from '../support/test';
 import { filterButton, filterCount, openThread, row, rows, searchBox } from '../support/ui';
 
-// Hundreds of threads. The seeded demo has 15, so this test adds 300 contacts through the mock, each with a signed webhook, and then checks
+// Hundreds of threads. The seeded demo has 15, so this test adds 500 contacts through the mock, each with a signed webhook, and then checks
 // that the list stays usable: pages of 40, no thread twice and none missing, search and filters that agree with the counts, and a polling
 // cost that is measured and written down. It runs after the other tests because it changes every count on the page.
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(240_000);
 
-const BULK = 300;
+const BULK = 500;
 let run = '';
 const phones: string[] = [];
 let failedBefore = 0;
+let baseline = { threads: 0, listPageMedianMs: 0, listPageKb: 0 };
+
+const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] as number;
+
+// The cost of one poll of the list, ten times: time to answer and bytes.
+async function measureList(api: AppApi) {
+  const timings: number[] = [];
+  const sizes: number[] = [];
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const started = Date.now();
+    const answer = await api.request.get('/api/threads?filter=open&limit=40');
+    sizes.push((await answer.body()).length);
+    timings.push(Date.now() - started);
+  }
+  return { threads: (await api.threads('filter=all&limit=1')).body.counts.all, listPageMedianMs: median(timings), listPageKb: Math.round((median(sizes) / 1024) * 10) / 10 };
+}
 
 async function seed(api: AppApi) {
+  baseline = await measureList(api);
   run = Date.now().toString(36).slice(-5);
   // A set of area codes of its own for this run, so a retry of the test adds new numbers.
   const area = 300 + randomInt(0, 500);
@@ -29,22 +46,22 @@ async function seed(api: AppApi) {
     await Promise.all(
       phones.slice(start, start + 25).map((phone, offset) => {
         const index = start + offset;
-        return mock.inbound({ from: phone, text: `bulk ${run} number ${index}`, channel: index % 7 === 0 ? 'rcs' : index % 5 === 0 ? 'whatsapp' : 'sms' });
+        return mock.inbound({ from: phone, text: `bulk ${run} number ${index} end`, channel: index % 7 === 0 ? 'rcs' : index % 5 === 0 ? 'whatsapp' : 'sms' });
       }),
     );
   }
   await expect.poll(async () => (await api.threads('filter=all&limit=1')).body.counts.all, { timeout: 120_000, message: 'all the bulk threads to arrive' }).toBe(before + BULK);
 }
 
-test('300 threads arrive through signed webhooks and are counted', async ({ as }) => {
+test('500 threads arrive through signed webhooks and are counted', async ({ as }) => {
   const { api } = await as('ana');
   await seed(api);
   const counts = (await api.threads('filter=all&limit=1')).body.counts;
   expect(counts.all).toBeGreaterThanOrEqual(BULK + 15);
   expect(counts.open + counts.done).toBe(counts.all);
-  // The faults project failed some deliveries on purpose before this test. None of the 300 may have failed.
+  // The faults project failed some deliveries on purpose before this test. None of the 500 may have failed.
   const failed = ((await mock.state()).counts.failedDeliveries ?? 0) - failedBefore;
-  expect(failed, 'every webhook of the 300 was answered with a 2xx').toBe(0);
+  expect(failed, 'every webhook of the 500 was answered with a 2xx').toBe(0);
 });
 
 test('the list pages in 40s with no thread twice and none missing, newest first', async ({ as }) => {
@@ -110,9 +127,9 @@ test('search finds one thread among hundreds, and the filters agree with their c
   const { page, api } = await as('ben');
   await page.goto('/inbox');
   await filterButton(page, 'all').click();
-  await searchBox(page).fill(`bulk ${run} number 137`);
+  await searchBox(page).fill(`bulk ${run} number 137 end`);
   await expect(rows(page)).toHaveCount(1);
-  await expect(row(page, `bulk ${run} number 137`)).toBeVisible();
+  await expect(row(page, `bulk ${run} number 137 end`)).toBeVisible();
   await searchBox(page).fill(`bulk ${run}`);
   await expect(rows(page)).toHaveCount(40);
   await expect(page.getByRole('button', { name: 'Load more' })).toBeVisible();
@@ -142,20 +159,12 @@ test('search finds one thread among hundreds, and the filters agree with their c
 
 test('opening a thread from deep in the list works, and the cost of keeping the inbox open is measured', async ({ as }) => {
   const { page, api } = await as('chen');
-  const timings: number[] = [];
-  const sizes: number[] = [];
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const started = Date.now();
-    const answer = await api.request.get('/api/threads?filter=open&limit=40');
-    sizes.push((await answer.body()).length);
-    timings.push(Date.now() - started);
-  }
-  const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] as number;
+  const list = await measureList(api);
 
-  const target = (await api.threads(`filter=all&limit=100&q=${encodeURIComponent(`bulk ${run} number 3`)}`)).body.threads.find((thread) => thread.lastMessagePreview === `bulk ${run} number 3`);
+  const target = (await api.threads(`filter=all&limit=100&q=${encodeURIComponent(`bulk ${run} number 3 end`)}`)).body.threads.find((thread) => thread.lastMessagePreview === `bulk ${run} number 3 end`);
   expect(target).toBeDefined();
   await openThread(page, { id: target?.id as string, name: target?.title as string });
-  await expect(page.getByTestId('message').filter({ hasText: `bulk ${run} number 3` })).toBeVisible();
+  await expect(page.getByTestId('message').filter({ hasText: `bulk ${run} number 3 end` })).toBeVisible();
 
   // Keep the inbox open on the list and a thread for 45 seconds and count what the browser asks the app.
   const requests: { path: string; bytes: number }[] = [];
@@ -176,9 +185,8 @@ test('opening a thread from deep in the list works, and the cost of keeping the 
   for (const request of requests) byPath[request.path] = (byPath[request.path] ?? 0) + 1;
 
   const summary = {
-    threads: (await api.threads('filter=all&limit=1')).body.counts.all,
-    listPageMedianMs: median(timings),
-    listPageKb: Math.round((median(sizes) / 1024) * 10) / 10,
+    baseline,
+    withManyThreads: list,
     requestsPerMinute: perMinute,
     kbPerMinute,
     byPath,
@@ -188,6 +196,6 @@ test('opening a thread from deep in the list works, and the cost of keeping the 
   console.log(`polling cost: ${JSON.stringify(summary)}`);
   // A list poll every 8 s, a thread poll every 5 s and the team list once: about 20 requests a minute. Far more would be a loop.
   expect(perMinute).toBeLessThanOrEqual(30);
-  expect(summary.listPageKb).toBeLessThan(80);
-  expect(summary.listPageMedianMs).toBeLessThan(500);
+  expect(list.listPageKb).toBeLessThan(80);
+  expect(list.listPageMedianMs).toBeLessThan(500);
 });

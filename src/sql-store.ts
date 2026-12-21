@@ -308,6 +308,11 @@ const preview = (body: string): string => {
 };
 
 const placeholders = (n: number) => Array.from({ length: n }, () => '?').join(', ');
+// The key a thread is listed by: the time of its last message to the second, then the id. A webhook gives the time of a message to the second and
+// a read of GET /v3/conversations gives it more exactly and replaces it, so a key with fractions would move a thread by less than a second in the
+// middle of a person paging down the list, and a row would repeat or be skipped.
+const sortKey = (iso: string) => iso.slice(0, 19);
+
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 const isoNow = () => new Date().toISOString();
 const KEYWORD_LIST = placeholders(OPT_OUT_KEYWORDS.length);
@@ -440,7 +445,9 @@ export class SqlOps implements StoreOps {
       const digits = q.replace(/\D/g, '');
       const parts = ["LOWER(COALESCE(label, '')) LIKE ? ESCAPE '\\'", "LOWER(last_message_preview) LIKE ? ESCAPE '\\'", "EXISTS (SELECT 1 FROM messages m WHERE m.thread_id = threads.id AND LOWER(m.body) LIKE ? ESCAPE '\\')"];
       args.push(like, like, like);
-      if (digits.length >= 3) {
+      // A number is looked for in the phone numbers only when the search itself looks like a number, so the words "order 137" do not match every
+      // number that has 137 in it.
+      if (digits.length >= 3 && /^[\d\s+().-]+$/.test(q)) {
         parts.push("phone LIKE ? ESCAPE '\\'");
         args.push(`%${digits}%`);
       }
@@ -484,7 +491,7 @@ export class SqlOps implements StoreOps {
     const changed = await this.db.run(
       `INSERT INTO threads (id, phone, contact_id, customer_id, region, phone_international, status, status_at, read_at, sort_at, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?) ON CONFLICT (phone) DO NOTHING`,
-      [crypto.randomUUID(), phone, contact?.contactId ?? null, contact?.customerId ?? null, contact?.region ?? null, contact?.phoneInternational ?? null, at, readAt, at, now, now],
+      [crypto.randomUUID(), phone, contact?.contactId ?? null, contact?.customerId ?? null, contact?.region ?? null, contact?.phoneInternational ?? null, at, readAt, sortKey(at), now, now],
     );
     return changed > 0;
   }
@@ -685,7 +692,7 @@ export class SqlOps implements StoreOps {
         reply?.at ?? null,
         template?.at ?? null,
         Number(unread?.n ?? 0),
-        last?.created_at ?? thread.createdAt,
+        sortKey(last?.created_at ?? thread.createdAt),
         blocked?.id ?? null,
         blocked?.status ?? null,
         blocked?.reason_code ?? null,

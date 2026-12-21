@@ -25,12 +25,10 @@ test.describe('an app with no webhook secret and no public address', () => {
   test.afterAll(async () => variant.stop());
 
   test('the setup page names what is missing and what to do, and every webhook is refused', async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: variant.baseUrl });
+    // Signed in through the API, so that no page of the inbox has been opened and nothing has read Sent yet.
+    const api = await signedIn(variant.baseUrl);
+    const context = await browser.newContext({ baseURL: variant.baseUrl, storageState: await api.storageState() });
     const page = await context.newPage();
-    await page.goto('/sign-in');
-    await page.getByLabel('Username').fill('admin');
-    await page.getByLabel('Password', { exact: true }).fill(PASSPHRASE);
-    await page.getByRole('button', { name: 'Sign in' }).click();
     await page.goto('/setup');
     await expect(page.getByTestId('setup-api_key').locator('.pill')).toHaveText('Done');
     await expect(page.getByTestId('setup-account').locator('.pill')).toHaveText('Done');

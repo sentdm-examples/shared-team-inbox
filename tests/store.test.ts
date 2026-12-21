@@ -379,3 +379,52 @@ describe('events, notes, meta and users', () => {
     assert.equal(kept[0]?.eventId, 'u502');
   });
 });
+
+describe('the order of the list while the times of messages become exact', () => {
+  const second = '2026-12-18T12:00:07';
+  const phone = (index: number) => `+1${300 + index}5550100`;
+  const pageThrough = async (limit: number, between?: () => Promise<void>) => {
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    for (let round = 0; round < 20; round++) {
+      const page = await store.listThreads({ filter: 'all', userId: USER.id, limit, ...(cursor && { cursor }) });
+      seen.push(...page.threads.map((thread) => thread.phone));
+      if (!page.nextCursor) break;
+      cursor = page.nextCursor;
+      if (round === 0) await between?.();
+    }
+    return seen;
+  };
+
+  test('threads whose last message falls in the same second keep their place when a read of Sent gives the exact times, and paging misses none', async () => {
+    // A webhook gives the time of each message to the second. A read of GET /v3/conversations then gives the exact time and replaces it.
+    const count = 30;
+    await store.recordMessages(Array.from({ length: count }, (_, i) => msg({ id: `same-${i}`, phone: phone(i), createdAt: `${second}.000Z`, source: 'webhook' })));
+    const before = await pageThrough(7);
+    assert.equal(new Set(before).size, count);
+
+    // The exact times are in the opposite order to the ids, so a key that kept the fractions would reorder the threads.
+    const refine = async () => {
+      await store.recordMessages(Array.from({ length: count }, (_, i) => msg({ id: `same-${i}`, phone: phone(i), createdAt: `${second}.${String(990 - i * 30).padStart(3, '0')}Z`, source: 'sync' })));
+    };
+    assert.deepEqual((await pageThrough(7, refine)).sort(), [...before].sort(), 'paging while the times change misses none and repeats none');
+    assert.deepEqual(await pageThrough(7), before, 'and the order after is the order before');
+    assert.equal((await store.getMessage('same-0'))?.createdAt, `${second}.990Z`, 'the exact time of the message itself is kept');
+  });
+
+  test('a later second still sorts after an earlier one, and a message in the next second moves the thread to the top', async () => {
+    await store.recordMessages([msg({ id: 'o-1', phone: phone(1), createdAt: `${second}.900Z` }), msg({ id: 'o-2', phone: phone(2), createdAt: '2026-12-18T12:00:08.100Z' })]);
+    assert.deepEqual(await pageThrough(10), [phone(2), phone(1)]);
+    await store.recordMessages([msg({ id: 'o-3', phone: phone(1), createdAt: '2026-12-18T12:00:09.000Z' })]);
+    assert.deepEqual(await pageThrough(10), [phone(1), phone(2)]);
+  });
+
+  test('a search with words and a number looks in the text, and only a search that is a number looks in the phone numbers', async () => {
+    await store.recordMessages([msg({ id: 'n-1', phone: '+12125550137', body: 'Hello there' }), msg({ id: 'n-2', phone: '+12125550141', body: 'order 137 is ready' })]);
+    assert.deepEqual(await phones137('order 137'), ['+12125550141']);
+    assert.deepEqual((await phones137('137')).sort(), ['+12125550137', '+12125550141']);
+    assert.deepEqual(await phones137('+1 212 555 0137'), ['+12125550137']);
+  });
+
+  const phones137 = async (q: string) => (await store.listThreads({ filter: 'all', userId: USER.id, limit: 10, q })).threads.map((thread) => thread.phone);
+});
