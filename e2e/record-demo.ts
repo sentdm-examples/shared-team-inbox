@@ -18,16 +18,17 @@ const pause = (page: Page, ms: number) => page.waitForTimeout(ms * PACE);
 async function startDemo() {
   // The demo runs in its own process group, so stopping it also stops the app and the mock that npm starts.
   const child = spawn('npm', ['run', 'demo:production'], { cwd: ROOT, detached: true, env: { ...process.env, DEMO_APP_PORT: String(APP_PORT), DEMO_MOCK_PORT: String(MOCK_PORT) }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const { promise, resolve, reject } = Promise.withResolvers<void>();
-  const timer = setTimeout(() => reject(new Error('The demo did not start in 5 minutes.')), 5 * 60_000);
-  child.stdout.on('data', (chunk: Buffer) => {
-    if (chunk.toString().includes('The demo is running.')) {
-      clearTimeout(timer);
-      resolve();
-    }
+  // The project's TypeScript target has no Promise.withResolvers, so this uses the executor form.
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('The demo did not start in 5 minutes.')), 5 * 60_000);
+    child.stdout.on('data', (chunk: Buffer) => {
+      if (chunk.toString().includes('The demo is running.')) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    child.on('exit', (code) => reject(new Error(`The demo stopped with code ${code}.`)));
   });
-  child.on('exit', (code) => reject(new Error(`The demo stopped with code ${code}.`)));
-  await promise;
   return () => process.kill(-(child.pid ?? 0), 'SIGTERM');
 }
 
