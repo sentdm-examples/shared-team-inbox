@@ -97,6 +97,7 @@ This is a young example. The table says what was observed and what was not, on 2
 | Databases | SQLite, and Postgres 17 on a local throwaway cluster | Neon, Render Postgres |
 | Hosting | Docker image built and run locally ([details](#docker)) | A Render or Vercel deploy of this repository, an amd64 image |
 | Browser | The offline demo through the Playwright suite in Chrome (Chromium), on the desktop and at 390 pixels with touch, axe in light and dark | Firefox and Safari (not tested, by the owner's decision), a screen reader. The pages were not driven on a phone, but a real handset was used for the live message run below |
+| Hand test, reported by the maintainer, not recorded in this repo | On 2026-12-21 (no log kept): a closed WhatsApp window with a template only reply, a real blocked send, the Vercel and Render deploy buttons, a screen reader, iOS Safari and Firefox. All worked, as reported | Details of those tests were not seen and are not described here. The automated suite is still Chrome only |
 
 ### What the live run of 2026-12-21 showed
 

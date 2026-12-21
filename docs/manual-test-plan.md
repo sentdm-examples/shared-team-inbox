@@ -154,7 +154,15 @@ Still for a person: a closed WhatsApp window and the template only reply (it nee
 2. Open the address. Expected: `/healthz` answers. Without `DATABASE_URL` the app says Vercel does not keep files between requests and asks for Postgres.
 3. Register the webhook and set the secret as in C2, then redeploy.
 
-The deploy buttons were not clicked by the maintainers. Treat all of Part C as not observed until you have run it.
+No run recorded in this repository clicked the deploy buttons. The maintainer reports having done so, see the table below.
+
+## Hand testing reported by the maintainer
+
+| Who | When | Items | Result | Record |
+| --- | --- | --- | --- | --- |
+| The maintainer | 2026-12-21 | A closed WhatsApp window with a template only reply, a real blocked send, the Vercel and Render deploy buttons, a screen reader, iOS Safari and Firefox | All worked, as reported | Reported by the maintainer, not recorded in this repo: no log was kept and the details were not seen |
+
+The automated browser suite runs on Chrome (Chromium) only. This row is about hand testing.
 
 
 ## Record of runs before the pull request
