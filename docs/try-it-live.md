@@ -18,7 +18,7 @@ With `SENT_SANDBOX=true` Sent checks each reply and delivers nothing. Inbound me
 | --- | --- |
 | A Sent account and an organization API key | Finish account setup in the Sent dashboard, then create a key under API keys |
 | A Sent number that receives texts | Under Channels, an SMS long code or toll free number. An alphanumeric sender cannot receive replies |
-| A WhatsApp sender, for the WhatsApp steps only | Under Channels. Skip the WhatsApp steps without one, and the checklist marks them SKIP |
+| A WhatsApp sender, for the WhatsApp steps only | Under Channels. Skip the WhatsApp steps without one, and the checklist marks them SKIP. The WhatsApp steps also need Sent to record an inbound WhatsApp message from your phone. On the maintainers' test account it did not (see [limitations](limitations.md#what-was-observed-on-2026-12-21-against-real-sent-in-the-sandbox-profile-polling-and-checklist-runs)), so those steps were skipped there |
 | An approved template | Under Templates, one with status APPROVED that is available on the channels you test. The inbox lists only approved templates |
 | A phone | Your own. Write its number in E.164 form, for example `+14155550142` |
 | A second phone number, optional | For the blocked send step. It must already appear in your Sent conversations |
@@ -169,7 +169,7 @@ On 2026-12-21 a guided Playwright run (a Chrome window, the app on a local machi
 - **A template.** The approved template `support_follow_up` went SENT then DELIVERED and arrived by SMS.
 - **Cost.** About 0.063 USD per SMS segment in each direction through Sent for an Indian handset. The 7 messages of the run (3 inbound, 4 outbound) cost 0.441 USD. Inbound texts are billed too, so budget for both directions.
 
-Not seen in that run: a closed WhatsApp 24 hour window and the template only reply (it needs a contact whose last WhatsApp message is older than 24 hours), WhatsApp at all, a blocked send from real Sent and RCS.
+Not seen in that run: a closed WhatsApp 24 hour window and the template only reply (it needs an inbound WhatsApp message and then 24 hours), WhatsApp inbound (a later template over WhatsApp was delivered, but Sent recorded no inbound WhatsApp message, reason unknown), a blocked send from real Sent and RCS.
 
 ## What was and was not observed
 
@@ -177,4 +177,4 @@ Observed on 2026-12-18, read only, with a demo account: the shapes of `GET /v3/m
 
 Observed on 2026-12-21, live, SMS, one handset: the webhook registered with `npm run setup:webhook` (it created one webhook for that run's address, the app answered `/healthz` through the tunnel, and the setup page showed "Webhook at Sent: Active, subscribed to message and contact events"), a message to and from a handset, a real signed webhook, delivery statuses up to DELIVERED, a template send, and STOP and START on a real contact (above).
 
-Not observed in a run with a log: WhatsApp, the 24 hour window on a real contact, a blocked send, and what the deploy buttons produce. The live `npm run live:checklist` run skipped the WhatsApp and blocked send steps, and the maintainer reports having tested those by hand. The "you should see" column above describes what the code should do. Report what you see.
+Not observed in a run with a log: WhatsApp inbound, the 24 hour window on a real contact, a blocked send, and what the deploy buttons produce. WhatsApp outbound was seen (a template delivered over WhatsApp). The live `npm run live:checklist` run skipped the WhatsApp and blocked send steps, and the maintainer reports having tested those by hand. The "you should see" column above describes what the code should do. Report what you see.
