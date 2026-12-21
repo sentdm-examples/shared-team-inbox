@@ -46,6 +46,8 @@ On whether Flex is going away: I found no end-of-life notice for Flex as a produ
 
 wacrm and Kapso's inbox are free to run but are built for other WhatsApp connections (Supabase and the Business API directly, and Kapso's platform). Kapso's README says its inbox is "a shared, single-team app" with one shared credential for everyone; wacrm's lists team accounts with roles. I read both READMEs and did not run either, so I say nothing about how well they work. If you do not use Sent, one of them may fit better than this example.
 
+Two more open source inboxes, read on 2026-12-21 and not run. `zavudev/zavu-inbox` describes itself as an "open source business phone and shared inbox, built on the Zavu API", for SMS, WhatsApp, email, Telegram, Instagram and Messenger, with assignment, internal notes, saved replies and tasks, under Apache-2.0 ([README](https://github.com/zavudev/zavu-inbox)). It uses Zavu's API, not Sent's. Chatwoot's README calls it "the modern customer support platform, an open-source alternative to Intercom, Zendesk, Salesforce Service Cloud etc." ([README](https://github.com/chatwoot/chatwoot)). I did not check which channels Chatwoot supports for SMS or WhatsApp, its price for a hosted plan, or how it handles opt out.
+
 ## What I did not check
 
-I did not read: the SMS support of wacrm or Kapso's inbox; the price of Respond.io's contact tiers or of WhatsApp conversations at Twilio, Front or Respond.io; any vendor's data residency, uptime or terms; Zendesk, Intercom or any other helpdesk; how any of them handle opt out. Sent's own pricing is not covered here either.
+I did not read: the SMS support of wacrm, Kapso's inbox or Chatwoot; the price of Respond.io's contact tiers or of WhatsApp conversations at Twilio, Front or Respond.io; any vendor's data residency, uptime or terms; Zendesk, Intercom or any other helpdesk; how any of them handle opt out. Sent's own pricing is not covered here either.
