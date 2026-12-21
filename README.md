@@ -65,7 +65,7 @@ Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no 
 
 Sign in as Ana and open Priya Raman: her last WhatsApp message is more than 24 hours old, so the form asks for a template and the thread shows the reason Sent gave. Open Daniel Okafor: the window is open and free text is allowed. A text from a new number arrives through the mock with `SENT_BASE_URL=http://127.0.0.1:4010 npm run simulate -- inbound +12125550123 'Hello, are you open Saturday?'`. Ctrl+C stops the demo and deletes the temporary files.
 
-The mock plays Sent for the routes the app calls (`/v3/me`, `/v3/conversations`, `/v3/contacts`, `/v3/templates`, `/v3/webhooks`, `POST /v3/messages`) and posts signed webhooks. It applies the conversation rules the Sent docs state, and nothing else. [Where the mock differs from real Sent](docs/features.md#where-the-mock-differs-from-real-sent) lists the gaps. The app runs in development mode, so a page compiles the first time it opens. `npm run demo:production` builds first, and `npm run demo -- --verbose` shows the output of the app and the mock.
+The mock plays Sent for the routes the app calls (`/v3/me`, `/v3/conversations`, `/v3/contacts`, `/v3/templates`, `/v3/webhooks`, `POST /v3/messages`) and posts signed webhooks. It applies the conversation rules the Sent docs state, and nothing else. [Where the mock differs from real Sent](docs/features.md#where-the-mock-differs-from-real-sent) lists the gaps. The app runs in development mode, so a page compiles the first time it opens. `npm run demo:production` builds first, and `npm run demo -- --verbose` shows the output of the app and the mock. `DEMO_APP_PORT` and `DEMO_MOCK_PORT` choose the ports, and a chosen port is never searched past. The mock also has control routes for tests, listed at the top of `scripts/mock-sent.ts`: faults at the Sent API, forced outcomes for a send, and the webhook settings that `GET /v3/webhooks` reports.
 
 ### Real setup
 
@@ -96,7 +96,7 @@ This is a young example. The table says what was observed and what was not, on 2
 | 24 hour window | The rule is implemented from Sent's guide and tested at 23 h 59 min and 24 h 1 min | The window against Meta's real window |
 | Databases | SQLite, and Postgres 17 on a local throwaway cluster | Neon, Render Postgres |
 | Hosting | Docker image built and run locally ([details](#docker)) | A Render or Vercel deploy of this repository, an amd64 image |
-| Browser | The offline demo in headless Chromium at 1440 and 390 pixels, light and dark | Safari and Firefox, a screen reader |
+| Browser | The offline demo through the Playwright suite in Chromium, Firefox and WebKit, and in Chromium at 390 pixels with touch, axe in light and dark | Safari on an iPhone, a screen reader, a real phone |
 
 ## Deploy
 
@@ -243,6 +243,7 @@ shared-team-inbox/
 │   ├── bootstrap.ts, config.ts, runtime.ts, next-handler.ts, next-auth.ts   Startup, validated environment, one runtime per process
 │   └── store.ts, sql-store.ts, sqlite-store.ts, postgres-store.ts   Storage interface, the SQL shared by both stores, the two connections
 ├── tests/                      The test suite, the fake Sent client and the full stack helper
+├── e2e/                        The Playwright browser suite, its helpers and the config that starts the demo
 ├── .env.example                Every setting with its default and a comment
 ├── AGENTS.md, CONTRIBUTING.md, SECURITY.md, LICENSE
 ├── Dockerfile, docker-entrypoint.sh
@@ -264,7 +265,18 @@ npm test
 TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/inbox_test npm test
 ```
 
-With `TEST_DATABASE_URL` set, each test app gets a schema of its own in that database, and the two instance races in `tests/postgres.test.ts` run as well. `npm run check` adds the typecheck for the app, the scripts and the tests, Biome, the prose check and `npm audit`. CI runs the suite on SQLite and on Postgres and also builds the app.
+With `TEST_DATABASE_URL` set, each test app gets a schema of its own in that database, and the two instance races in `tests/postgres.test.ts` run as well. `npm run check` adds the typecheck for the app, the scripts and the tests, Biome, the prose check and `npm audit`. CI runs the suite on SQLite and on Postgres, builds the app and runs the browser suite in two jobs.
+
+### Browser tests
+
+```bash
+npx playwright install chromium firefox webkit
+npm run e2e
+```
+
+`npm run e2e` builds the app, starts `npm run demo:production` on ports 3711 and 4711 with a clean temporary database, and drives it through real browsers with Playwright (`e2e/`). Nothing is sent and no secret is used. Chromium runs every test, Firefox and WebKit run the tests tagged `@cross` (forms, keyboard, dialogs, polling), and a phone project runs Chromium at 390 by 844 with touch. A second group starts after them or in its own job: tests that change what every other test sees (faults at Sent, the setup checks in each state, 300 threads) and tests that start an app of their own (no webhook secret, a key Sent does not know, no Sent, a session that expired).
+
+The suite signs in, replies with Ctrl+Enter, sends templates, shows blocked sends with their reasons, takes and releases threads (two browsers racing for one), writes notes as two people, follows unread and read, marks done and reopens, shows the same webhook twice once and a status that arrives late, injects faults at Sent (429, 503, a slow answer, a rejected key) and checks that nothing is lost or sent twice, runs the people page (add, role, deactivate, reset, own password), asks every route of the API as nobody and as an agent, sends writes from another origin, puts markup in every text, runs axe on every page in light and dark, tabs through the page, and measures what an open inbox costs with 300 threads. `npm run e2e:headed` plays Chromium slowly in a window, `E2E_BROWSERS=chromium,webkit` leaves an engine out, and `npm run e2e:report` opens the report. [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) says what stays for a person.
 
 The tests cover the signature check including a published Standard Webhooks vector, the replay window, deduplication on `webhook-id` with the claim released when a write fails, out of order status events, events of another account, the 24 hour window to the minute, the 7 day rule, opt out and its newest signal rule, take and release races, a request id that sends once, template variable checks, text from contacts stored and rendered as text (including a render test with hostile markup), an anonymous request to every route of the route table, CSRF, the sign in limits, sessions that end when a person is switched off or changes their password, the full stack over real HTTP against the mock, and the offline demo.
 

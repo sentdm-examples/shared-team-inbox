@@ -10,3 +10,4 @@ docs
 tests
 *.md
 *.tsbuildinfo
+e2e

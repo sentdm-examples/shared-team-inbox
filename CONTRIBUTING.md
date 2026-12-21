@@ -20,6 +20,8 @@ TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/platform_test np
 
 To run one test file, use `npx tsx --test tests/<file>.test.ts`.
 
+The browser suite is separate: `npm run e2e` (after `npx playwright install chromium firefox webkit`) starts the offline demo and drives it with Playwright, and CI runs it as the `e2e` job. It is not part of `npm run check`, because it builds the app and takes a few minutes. Run it when you change a page, a component, the API or the mock, and add a test under `e2e/tests/` for a change in what a person sees. `AGENTS.md` has the rules for the tests.
+
 The prose check (`npm run lint:prose`) fails on dashes, stock marketing words, "not just X but Y" phrasing, placeholder names and bold label bullets. It is a local pattern check, not an AI detector. Add `lint-prose: ignore` to a line that has to stay as it is.
 
 ## Changing the store

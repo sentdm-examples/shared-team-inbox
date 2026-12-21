@@ -43,3 +43,49 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/platform_test
       - run: npm run audit:deps
       - run: npm run build
+
+  # The browser suite: the offline demo (the app and the mock of Sent) driven through Chromium, Firefox and WebKit with Playwright. It uses no
+  # secret and calls no real service.
+  e2e:
+    name: e2e (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The two groups start an app each, so the tests that change what every other test sees do not wait for the browser projects.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [browsers, exclusive]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.group }}-${{ steps.playwright.outputs.version }}
+      - name: Install the browsers
+        run: npx playwright install --with-deps ${{ matrix.group == 'browsers' && 'chromium firefox webkit' || 'chromium' }}
+      - name: End to end tests
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_GROUP: ${{ matrix.group }}
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.group }}
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14

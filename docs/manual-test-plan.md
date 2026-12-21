@@ -4,6 +4,27 @@ A numbered plan with the expected result of each step. Part A runs on the offlin
 
 The offline demo is fictional: Maple Street Dental, patients with names and numbers in the range `+1 212 555 0100` to `+1 212 555 0199`, and staff Ana, Ben and Chen. Nothing is sent.
 
+## What the browser suite already covers
+
+`npm run e2e` drives the offline demo through Chromium, Firefox and WebKit, and through Chromium at 390 pixels with touch, with Playwright. It runs in CI. A person does not need to repeat the steps below that it covers, and only needs to look at what it cannot judge. The table says which part of Part A each spec file runs.
+
+| Part | Spec files in `e2e/tests/` | What is still for a person |
+| --- | --- | --- |
+| A1 Sign in | `auth.spec.ts`, `authz.spec.ts` | Nothing |
+| A2 The thread list | `inbox.spec.ts`, `many.exclusive.spec.ts` (300 threads, Load more, polling cost) | Whether the order and the previews read well |
+| A3 Threads and messages | `seeded.spec.ts`, `xss.spec.ts` | Nothing |
+| A4 Take, release, hand over | `threads.spec.ts`, `race.spec.ts` (two browsers at once) | Nothing |
+| A5 Replying | `reply.spec.ts`, `blocked.spec.ts`, `faults.exclusive.spec.ts` | Whether the wording of an error helps someone who is not a developer |
+| A6 Notes, labels, status, read state | `threads.spec.ts` | Nothing |
+| A7 A live message and refresh | `webhooks.spec.ts` (including `npm run simulate`) | Nothing |
+| A8 People | `team.spec.ts`, `variants.exclusive.spec.ts` (the last admin) | Nothing |
+| A9 Sign in limits and sessions | `auth.spec.ts`, `variants.exclusive.spec.ts` (a session that expired, made with a known secret) | Waiting out 12 hours is not done |
+| A10 Phone width and appearance | `phone.phone.spec.ts`, `a11y.spec.ts` (light and dark) | A real phone, the on screen keyboard, whether the dark theme looks right, zoom to 200 percent |
+| A11 Keyboard use | `a11y.spec.ts` | A screen reader reading the live region, in VoiceOver, NVDA and TalkBack |
+| Setup checks in each state | `setup.exclusive.spec.ts`, `variants.exclusive.spec.ts` | Nothing |
+
+Parts B and C are not covered by the browser suite and stay as written: they need a real Sent account, your own phone and a host. The copy button of the setup page depends on the clipboard permission of the browser and is not run either.
+
 ## Part A. The offline demo
 
 Run `npm run demo`, wait for the banner, and open the inbox address it prints. Every password in the demo is `inbox-demo-passphrase` and every user name is lowercase: `admin`, `ana`, `ben`, `chen`.
