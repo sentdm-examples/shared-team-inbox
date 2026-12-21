@@ -21,6 +21,7 @@ import { demoSeed } from './demo-data';
 // Control routes for tests and for trying the app (not part of Sent):
 //   POST /__mock/inbound              a message from a contact, with its signed webhook (deliver false, duplicate true, at, channel)
 //   POST /__mock/status               set the status of a message and post its event, in any order
+//   POST /__mock/contact              {phone, optOut} sets the opt out of a contact, as a change in the Sent dashboard would, and posts nothing
 //   POST /__mock/faults               {webhookStatus, times} fails the next webhook deliveries. {api, status, times, delayMs, retryAfterSeconds, phone}
 //                                     answers an error from, or delays, the next requests to /v3/<api>. {clear: true} removes every fault.
 //   POST /__mock/outcomes             {phone, status, reasonCode, reason, times} makes the next sends to that number end BLOCKED, FAILED or FILTERED
@@ -787,6 +788,15 @@ export function createMock(options: Partial<MockOptions> & { webhookSecret: stri
     if (route === 'GET /__mock/health') return control({ ok: true });
     if (route === 'POST /__mock/inbound') return inbound(body);
     if (route === 'POST /__mock/status') return status(body);
+    if (route === 'POST /__mock/contact') {
+      const phone = str(body.phone);
+      if (!phone || !E164.test(phone)) return control({ error: 'phone must be an E.164 number' }, 400);
+      if (typeof body.optOut !== 'boolean') return control({ error: 'optOut must be true or false' }, 400);
+      const contact = upsertContact(phone);
+      contact.opt_out = body.optOut;
+      contact.updated_at = stamp(clock());
+      return control({ phone, optOut: contact.opt_out });
+    }
     if (route === 'POST /__mock/faults') {
       if (body.clear === true) {
         faults.times = 0;

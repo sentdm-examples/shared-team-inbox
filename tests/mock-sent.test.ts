@@ -792,6 +792,18 @@ describe('control routes', () => {
     }
   });
 
+  test('the opt out of a contact can be changed without a message or a webhook, and a send is then filtered', async () => {
+    const h = await harness(seedOf([inboundSeed(ALICE, 'sms', HOUR)]), { webhook: true });
+    assert.equal((await h.call('POST', '/__mock/contact', { phone: ALICE, optOut: true })).status, 200);
+    assert.equal((await send(h, { to: [ALICE], text: 'hello', channel: ['sms'] })).status, 202);
+    assert.equal(last(h)?.status, 'FILTERED');
+    assert.equal(last(h)?.reason_code, 'BUSINESS_004');
+    assert.equal(h.hook.received.some((r) => r.body.event === 'contact.opt_out'), false, 'no contact event was posted');
+    assert.equal((await h.call('GET', `/v3/contacts?phone=${encodeURIComponent(ALICE)}`)).json.data.contacts[0].opt_out, true);
+    assert.equal((await h.call('POST', '/__mock/contact', { phone: 'x', optOut: true })).status, 400);
+    assert.equal((await h.call('POST', '/__mock/contact', { phone: ALICE, optOut: 'yes' })).status, 400);
+  });
+
   test('fault requests are validated', async () => {
     const h = await harness();
     for (const body of [{ api: 'nothing', status: 503 }, { api: 'messages' }, { api: 'messages', status: 418 }, { api: 'messages', status: 503, times: 0 }, { api: 'messages', delayMs: -1 }, { api: 'messages', status: 429, retryAfterSeconds: 999 }, { api: 'messages', status: 503, phone: 'x' }]) {
