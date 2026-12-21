@@ -2,7 +2,7 @@
 
 Run the app on your computer, give Sent a public address for it, and text your Sent number from your own phone. This guide takes you from nothing to a checked result. It counts only the steps, not the wait for a Sent account, a sender registration or a template review.
 
-**This guide has not been run end to end by the maintainers against a live account.** The app has not sent or received a message through a real Sent account. What was observed, on 2026-12-18 with a demo account and read only calls: `GET /v3/me`, `GET /v3/conversations`, `GET /v3/conversations/{id}`, `GET /v3/contacts/{id}`, `GET /v3/templates` and `GET /v3/webhooks`. Everything below that sends, receives, registers a webhook or checks a delivery status is written from Sent's documentation and from this repository's tests against the offline mock, and is not observed. The first person to run it should report what differs, especially what Sent or your carrier sends for STOP and what the delivery statuses look like.
+**The steps of this guide were not followed one by one by the maintainers, and `npm run live:checklist` was not run.** What was observed: on 2026-12-18 with a demo account, read only calls (`GET /v3/me`, `GET /v3/conversations`, `GET /v3/conversations/{id}`, `GET /v3/contacts/{id}`, `GET /v3/templates` and `GET /v3/webhooks`), and on 2026-12-21 a guided live run with one real handset that sent and received through the Sent test account (see [what a real run showed](#what-a-real-run-showed)). Whatever that run did not cover, such as a closed WhatsApp window or a blocked send, is written from Sent's documentation and from this repository's tests against the offline mock. Report what differs.
 
 When you finish you will have exchanged real texts in both directions, seen the thread, the delivery status, the WhatsApp window and the note on the page, and run `npm run live:checklist`, which prints PASS, FAIL or SKIP for each step from what the app stored. [Clean up](#clean-up) removes what you created.
 
@@ -77,7 +77,7 @@ npm run setup:webhook -- https://something.ngrok-free.dev --write-env
 
 This creates a real webhook on your Sent account for `https://something.ngrok-free.dev/webhooks/sent`, subscribed to `message` and `contact` events, and saves its signing secret to `.env` as `SENT_DM_WEBHOOK_SECRET`. Sent shows the secret once, so keep the file. The command lists your webhooks first and refuses to create a second one for the same address. If your account has sender profiles and you want their events here too, add `--inheritable`. Restart the app so it reads the secret.
 
-Check: the command prints `Webhook registered`. The webhook was not registered against a real account by the maintainers, so the exact output of Sent is not observed.
+Check: the command prints `Webhook registered`. The maintainers did not record the output of this command against a real account, so the exact output of Sent is not observed.
 
 ## Step 5. Look at the setup page and the first read
 
@@ -157,8 +157,23 @@ What it can tell you: that the app stored an inbound message that arrived as a w
 | Your ngrok address changed | A free ngrok address is new on each start | Delete the old webhook in the Sent dashboard, run step 4 again and restart |
 | A setting in `.env` is ignored | A variable of the same name is set in your shell | `unset NAME` and restart |
 
+## What a real run showed
+
+On 2026-12-21 a guided Playwright run (a Chrome window, the app on a local machine behind a tunnel, the Sent test account, `SENT_SANDBOX=false`, and a local guard that allowed sends to exactly one handset, a real Indian mobile handset) exercised the app against real Sent. 31 checks passed, 0 failed and 2 could not be verified. It followed the same path as this guide (texts in both directions, a reply, STOP and START, a template), driven by a script instead of by hand.
+
+- **Inbound.** A text from the handset to the account's US 10DLC number showed up in the inbox without pressing Refresh, through a real signed `message.received` webhook. The signature was valid and the app answered 200. The thread was unread, and `GET /v3/conversations` held the same message.
+- **A reply.** A reply typed in the inbox went out. The status webhooks arrived in the order `message.queued`, `message.routed`, `message.sent`, `message.delivered`, the thread went SENT then DELIVERED, and the text arrived on the handset from the same number.
+- **STOP.** Sent delivered `message.received` and `contact.opt_out`. `contact.opt_out` is the only opt out name the app reads. The opted out banner showed, the composer was off, and Sent sent its own text to the handset: "You have been unsubscribed and will no longer receive messages".
+- **START.** `contact.opt_in` arrived, the banner went away, the composer came back, and Sent's re-subscribe text arrived. The contact was opted in at the end.
+- **A template.** The approved template `support_follow_up` went SENT then DELIVERED and arrived by SMS.
+- **Cost.** About 0.063 USD per SMS segment in each direction through Sent for an Indian handset. The 7 messages of the run (3 inbound, 4 outbound) cost 0.441 USD. Inbound texts are billed too, so budget for both directions.
+
+Not seen in that run: a closed WhatsApp 24 hour window and the template only reply (it needs a contact whose last WhatsApp message is older than 24 hours), WhatsApp at all, a blocked send from real Sent, RCS, and the polling cost against real Sent at scale.
+
 ## What was and was not observed
 
 Observed on 2026-12-18, read only, with a demo account: the shapes of `GET /v3/me`, `GET /v3/conversations` (a flat list of messages, newest first), `GET /v3/conversations/{id}`, `GET /v3/contacts/{id}`, `GET /v3/templates` and `GET /v3/webhooks`. The offline mock in `scripts/mock-sent.ts` was built from those shapes and from the Sent documentation.
 
-Not observed: the webhook registration, a message to or from a handset, a delivery status moving to DELIVERED, WhatsApp, the 24 hour window on a real contact, a blocked send, STOP and START on a real contact, and what the deploy buttons produce. The "you should see" column above describes what the code should do. Report what you see.
+Observed on 2026-12-21, live, SMS, one handset: a message to and from a handset, a real signed webhook, delivery statuses up to DELIVERED, a template send, and STOP and START on a real contact (above).
+
+Not observed: whether `npm run setup:webhook` produced the registration used in that run, `npm run live:checklist`, WhatsApp, the 24 hour window on a real contact, a blocked send, and what the deploy buttons produce. The "you should see" column above describes what the code should do. Report what you see.

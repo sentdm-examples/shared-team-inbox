@@ -86,17 +86,29 @@ npm run setup:webhook -- https://your-public-url --write-env
 
 ## What was checked and what was not
 
-This is a young example. The table says what was observed and what was not, on 2026-12-18.
+This is a young example. The table says what was observed and what was not, on 2026-12-18 (read only calls) and on 2026-12-21 (a live run with one real handset, below the table).
 
 | Area | Observed | Not observed |
 | --- | --- | --- |
 | Reading Sent | Read only calls with a demo account: `GET /v3/me`, `GET /v3/conversations` (197 messages of 27 contacts over 2 pages), `GET /v3/conversations/{id}` (the derived id returned exactly that contact's 5 messages), `GET /v3/contacts/{id}`, `GET /v3/templates` (61) and `GET /v3/webhooks`. The shapes in the code and the mock come from these reads | A read from a Sent account with RCS configured, or with more than 100 messages in one page of results |
-| Sending | Request shapes are pinned in `tests/sent.test.ts` from Sent's SDK types and docs | Any real send: free text, template, sandbox, the `message.blocked` that follows a blocked send |
-| Webhooks | Signed deliveries from the offline mock, over real HTTP, through the real SDK client | A delivery from Sent itself: its real signature, retries, the event ids, `contact.*` events |
-| 24 hour window | The rule is implemented from Sent's guide and tested at 23 h 59 min and 24 h 1 min | The window against Meta's real window |
+| Sending | Request shapes are pinned in `tests/sent.test.ts` from Sent's SDK types and docs. Live on 2026-12-21, SMS: a free text reply and the approved template `support_follow_up` were accepted, went SENT then DELIVERED and arrived on a real Indian mobile handset from the account's number | A WhatsApp send, an RCS send, a sandbox send, the `message.blocked` that follows a blocked send (a real blocked send, `CONVERSATION_TEMPLATE_REQUIRED`, stays a finding of the mock and the documentation) |
+| Webhooks | Signed deliveries from the offline mock, over real HTTP, through the real SDK client. Live on 2026-12-21: real signed `message.received` (signature valid, the app answered 200), `message.queued`, `message.routed`, `message.sent`, `message.delivered`, `contact.opt_out` and `contact.opt_in` from Sent | Retries by Sent of a failed delivery, the account being turned off after an hour of failures, the other events of Sent |
+| 24 hour window | The rule is implemented from Sent's guide and tested at 23 h 59 min and 24 h 1 min | The window against Meta's real window. The live run of 2026-12-21 used SMS only, so a closed window and the template only reply on WhatsApp were not seen on real Sent |
 | Databases | SQLite, and Postgres 17 on a local throwaway cluster | Neon, Render Postgres |
 | Hosting | Docker image built and run locally ([details](#docker)) | A Render or Vercel deploy of this repository, an amd64 image |
-| Browser | The offline demo through the Playwright suite in Chrome (Chromium), on the desktop and at 390 pixels with touch, axe in light and dark | Firefox and Safari (not tested, by the owner's decision), a screen reader, a real phone |
+| Browser | The offline demo through the Playwright suite in Chrome (Chromium), on the desktop and at 390 pixels with touch, axe in light and dark | Firefox and Safari (not tested, by the owner's decision), a screen reader. The pages were not driven on a phone, but a real handset was used for the live message run below |
+
+### What the live run of 2026-12-21 showed
+
+On 2026-12-21 a guided Playwright run (a Chrome window, the app on a local machine behind a tunnel, the Sent test account, `SENT_SANDBOX=false`, and a local guard that allowed sends to exactly one handset, a real Indian mobile handset) exercised the app against real Sent. 31 checks passed, 0 failed and 2 could not be verified. What was seen:
+
+- An SMS from the handset to the account's US 10DLC number appeared in the inbox without pressing Refresh, through a real signed `message.received` webhook (signature valid, the app answered 200). The thread was unread, and `GET /v3/conversations` held the same message.
+- A reply typed in the inbox went out. The real status webhooks arrived in order: `message.queued`, `message.routed`, `message.sent`, `message.delivered`. The thread moved SENT then DELIVERED, and the person confirmed the text arrived on the handset from the same number.
+- STOP from the handset: Sent delivered `message.received` and `contact.opt_out` (the only opt out event name the app reads). The opted out banner showed and the composer was off. Sent's own text, "You have been unsubscribed and will no longer receive messages", was delivered to the handset. START: `contact.opt_in` arrived, the banner went away, the composer came back, and Sent's re-subscribe text was delivered. The contact was opted in at the end.
+- The approved template `support_follow_up` was sent from the inbox (SENT then DELIVERED), and the person confirmed it arrived, by SMS.
+- Cost: about 0.063 USD per SMS segment in each direction through Sent for an Indian handset. The 7 messages of the run (3 inbound, 4 outbound) cost 0.441 USD. Inbound texts are billed too.
+
+Not verified live: a closed WhatsApp 24 hour window and the template only reply (it needs a contact whose last WhatsApp message is older than 24 hours, and the run used SMS only), WhatsApp at all, a blocked send from real Sent, RCS, and the polling cost against real Sent at scale. The run did not use `npm run live:checklist`, so that script has not been run against a live account.
 
 ## Deploy
 

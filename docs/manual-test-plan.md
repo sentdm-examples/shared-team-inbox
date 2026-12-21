@@ -122,7 +122,16 @@ Run `npm run demo`, wait for the banner, and open the inbox address it prints. E
 
 ## Part B. Live test
 
-Follow [try-it-live](try-it-live.md) with your own phone, then run `npm run live:checklist`. That guide has not been run end to end by the maintainers against a live account, so every line of Part B is a first observation. Note what differs.
+Follow [try-it-live](try-it-live.md) with your own phone, then run `npm run live:checklist`. Note what differs.
+
+On 2026-12-21 the maintainers ran a guided Playwright session of this part against real Sent: a Chrome window, the app on a local machine behind a tunnel, the Sent test account, `SENT_SANDBOX=false`, and a local guard that allowed sends to exactly one handset, a real Indian mobile handset. 31 checks passed, 0 failed and 2 could not be verified. It closed these lines for SMS and that one handset:
+
+- A text from the handset appears in the inbox without a refresh, through a signed `message.received` webhook, unread.
+- A reply from the inbox goes SENT then DELIVERED (`message.queued`, `message.routed`, `message.sent`, `message.delivered` in that order) and arrives on the handset from the same number.
+- STOP shows `contact.opt_out`, the opted out banner and a disabled composer, and Sent's unsubscribe text reaches the handset. START shows `contact.opt_in`, the composer comes back, and Sent's re-subscribe text arrives.
+- The approved template `support_follow_up` goes SENT then DELIVERED and arrives.
+
+Still for a person: a closed WhatsApp window and the template only reply (it needs a contact whose last WhatsApp message is older than 24 hours), WhatsApp at all, a blocked send from real Sent, RCS, `npm run live:checklist`, and the polling cost against real Sent at scale. Each SMS segment costs about 0.063 USD in each direction for an Indian handset, and inbound texts are billed too.
 
 ## Part C. Deploy checks
 

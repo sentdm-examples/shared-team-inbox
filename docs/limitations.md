@@ -17,18 +17,33 @@ On 2026-12-18 I ran read only requests against a Sent demo account with an organ
 
 The response shapes in `scripts/mock-sent.ts` and the types in `src/sent.ts` come from these reads and from Sent's docs.
 
+## What was observed live with a real handset
+
+On 2026-12-21 a guided Playwright run (a Chrome window, the app on a local machine behind a tunnel, the Sent test account, `SENT_SANDBOX=false`, and a local guard that allowed sends to exactly one handset, a real Indian mobile handset) exercised the app against real Sent. 31 checks passed, 0 failed and 2 could not be verified.
+
+| Step | What was seen |
+| --- | --- |
+| An SMS from the handset to the account's US 10DLC number | It appeared in the inbox without pressing Refresh, through a real signed `message.received` webhook: the signature was valid and the app answered 200. The thread was unread, and `GET /v3/conversations` held the same message. |
+| A reply typed in the inbox | It went out. The status webhooks arrived in the order `message.queued`, `message.routed`, `message.sent`, `message.delivered`, and the thread moved SENT then DELIVERED. The person confirmed it arrived on the handset from the same number. |
+| STOP from the handset | Sent delivered `message.received` and `contact.opt_out`, the only opt out event name the app reads. The opted out banner showed and the composer was off. Sent's own text, "You have been unsubscribed and will no longer receive messages", reached the handset. |
+| START from the handset | `contact.opt_in` arrived, the banner went away and the composer came back. Sent's re-subscribe text reached the handset. The contact was opted in at the end. |
+| The approved template `support_follow_up` from the inbox | It went SENT then DELIVERED, and the person confirmed it arrived, by SMS. |
+| Cost | About 0.063 USD per SMS segment in each direction through Sent for an Indian handset. The 7 messages of the run (3 inbound, 4 outbound) cost 0.441 USD. Inbound texts are billed too. |
+
+This closes a real send, a real webhook delivery with its signature, real delivery receipts, STOP and START on a carrier path, and a staff reply arriving on a handset, for SMS and one handset.
+
 ## What was not observed
 
-- Sending any message through this app, in sandbox mode or live.
-- Receiving a webhook from Sent, so the signature of a real delivery has not been checked. The signature code follows Sent's documented Standard Webhooks scheme and is tested against the published vector and against the mock, which signs with the same code.
-- A template send, and a real template variable validation error.
-- The WhatsApp window computed here against a real window.
-- A real blocked send. The reason texts in [the blocked page](how-do-i-show-why-a-message-was-blocked.md) are from history that already existed at Sent.
+- A closed WhatsApp 24 hour window and the template only reply on real Sent. The run needed a contact whose last WhatsApp message is older than 24 hours and used SMS only. WhatsApp was not used at all.
+- A real blocked send. `CONVERSATION_TEMPLATE_REQUIRED` stays a finding of the mock and the documentation. The reason texts in [the blocked page](how-do-i-show-why-a-message-was-blocked.md) are from history that already existed at Sent.
+- A real template variable validation error, and a send in sandbox mode.
+- The polling cost against real Sent at scale. The numbers below are from the offline mock.
+- `npm run live:checklist` against a live account.
 - Retries of a webhook by Sent, and the account being turned off after an hour of failures.
 - A deploy of this repository to Render or Vercel. The Docker image was not run for amd64.
-- RCS and MMS at all. The account I read had neither.
+- RCS and MMS at all. The account I read had neither, and the live run used SMS.
 - Anything with a sender profile (`SENT_PROFILE_ID`) against real Sent.
-- Browser tests run on Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested, and neither are a screen reader, Safari on an iPhone and a real phone.
+- Browser tests run on Chrome (Chromium) only, by the owner's decision. Firefox and Safari are not tested, and neither are a screen reader and Safari on an iPhone. The browser pages were not driven on a real phone.
 
 [Going live](going-live.md) lists the checks that close these gaps and the order to run them in.
 
