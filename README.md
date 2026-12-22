@@ -114,7 +114,7 @@ npm run setup:webhook -- https://your-public-url --write-env
 - Vercel runs the app as functions with a Neon Postgres database added through the Vercel integration. What it costs depends on your Vercel and Neon plans, which were not checked. [`vercel.json`](vercel.json) holds the region and the framework. Deployed from the pull request branch to Vercel on 2026-12-22 with Postgres 17 and the sandbox on, and driven with Playwright: 27 of 27 checks passed, see [Going live](docs/going-live.md#vercel).
 - Docker runs anywhere: one container, with Postgres or a volume for SQLite.
 
-The buttons clone this repository and deploy from its default branch. The blueprint passes Render's published schema with 0 errors, and `tests/deploy.test.ts` pins both buttons. The Vercel settings started from what the sibling [multi-tenant-voice-starter](https://github.com/sentdm-examples/multi-tenant-voice-starter) found with a real throwaway deploy on 2026-12-16, and a deploy of this repository on 2026-12-22 changed one of them: `vercel.json` now names Next.js as the framework.
+The Vercel button asks for a Postgres database and for the Sent key, the admin password, a session secret and the sandbox choice. The Render blueprint creates the web service and the database and starts with the sandbox on. The blueprint passes Render's published schema with 0 errors, and `tests/deploy.test.ts` pins both buttons. This branch was deployed to Vercel on 2026-12-22 and driven with Playwright, and `vercel.json` now names Next.js as the framework. The Vercel settings started from what the sibling [multi-tenant-voice-starter](https://github.com/sentdm-examples/multi-tenant-voice-starter) found with a real throwaway deploy on 2026-12-16.
 
 ### The webhook comes second
 
@@ -327,7 +327,7 @@ More answers are in the [FAQ](docs/faq.md): SQLite or Postgres, opt out, one acc
 - The WhatsApp 24 hour window decides what the reply form offers: free text inside it, an approved template after it closes.
 - SQLite and Postgres share one SQL implementation. Use SQLite for one instance and Postgres for more.
 - `SENT_SANDBOX=true` makes Sent validate a send and deliver nothing. The Render blueprint ships with it on.
-- The Vercel and Render buttons deploy from the default branch of this repository.
+- On Vercel the button adds a Postgres database. The Render blueprint creates one.
 
 The full list of what the app leaves out is in [limitations](docs/limitations.md).
 

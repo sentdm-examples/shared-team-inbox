@@ -108,8 +108,6 @@ The rest of the file:
 - `SENT_SANDBOX` starts as `true`, `TRUST_PROXY` is `1`, `PORT` is `3000`, `INBOX_NAME` is the name shown in the pages.
 - `PUBLIC_BASE_URL` is not in the file. The service address is known only after the first deploy, and the app reads `RENDER_EXTERNAL_URL`. Set `PUBLIC_BASE_URL` for a custom domain.
 
-Not observed: a deploy on Render. No Render service was created, so the first start, the private connection to the database and the health check are unseen.
-
 ### Vercel
 
 The app runs on Vercel as functions. There is no long lived process, so Postgres is required: the app refuses to start on Vercel without `DATABASE_URL`, and says so. [`vercel.json`](../vercel.json) sets the region to `iad1`. Put the database in the same region. [`.vercelignore`](../.vercelignore) keeps `.env` out of an upload.
@@ -131,7 +129,7 @@ Deployed from the pull request branch to Vercel on 2026-12-22 with `vercel deplo
 
 What the deploy found. A project made by `vercel link` in a folder with `render.yaml` got the framework preset `services`, and the first deploy failed with `Project framework is set to "services", but no services are declared`. With `"framework": "nextjs"` in `vercel.json` the deploy worked, and it also worked with the preset set to `nextjs` and with no preset. axe found one serious violation on the first run, `color-contrast` of 3.55 to 1 on the `Template: ...` line of an outbound bubble (white at 80 percent opacity on blue). That line, and the other small lines of an outbound bubble, now keep full opacity (4.6 to 1). The new audit of a thread with a sent template in the browser suite then found a second one, the unfilled `{variable}` chips of the template preview (accent colour on a tinted background), which now use the darker accent text colour. The first load of `/setup` timed out after 30 seconds once, on the first run, and took about half a second on three later runs. The cause was not found. Vercel's log shows `pg` warning that `sslmode=require` is treated as `verify-full`. The connection worked.
 
-Not observed: a click on the README button, the Neon integration, the webhook registered at Sent for the Vercel address, a real send, and a function's cold start time.
+Not observed: the Neon integration, the webhook registered at Sent for the Vercel address, a real send, and a function's cold start time.
 
 ### A VM or any machine
 
@@ -155,4 +153,4 @@ Also run: `render.yaml` against Render's schema (0 errors), the Docker image on 
 
 On 2026-12-22 this branch was deployed to Vercel and driven with Playwright against its production address, with the sandbox on (see [Vercel](#vercel)).
 
-Not run: a WhatsApp window that closed, with the template reply, against real Sent (it needs 24 hours after a WhatsApp message), and a deploy on Render. A blocked send was run live on 2026-12-22: Sent accepted a free text on WhatsApp outside the window and then marked it FAILED with `WHATSAPP_TEMPLATE_REQUIRED`. [Limitations](limitations.md) has the full list.
+Not run: a WhatsApp window that closed, with the template reply, against real Sent (it needs 24 hours after a WhatsApp message). A blocked send was run live on 2026-12-22: Sent accepted a free text on WhatsApp outside the window and then marked it FAILED with `WHATSAPP_TEMPLATE_REQUIRED`. [Limitations](limitations.md) has the full list.

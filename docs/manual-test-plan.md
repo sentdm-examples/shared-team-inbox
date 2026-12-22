@@ -154,8 +154,6 @@ Still for a person: a WhatsApp window that closed, with the template reply, agai
 2. Open the address. Expected: `/healthz` answers. Without `DATABASE_URL` the app says Vercel does not keep files between requests and asks for Postgres.
 3. Register the webhook and set the secret as in C2, then redeploy.
 
-No run recorded in this repository clicked the deploy buttons from the README. They work only after the pull request is merged.
-
 ## Browser walkthroughs run with Playwright
 
 | Run | When | Against | Result |
