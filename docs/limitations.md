@@ -85,7 +85,7 @@ The sandbox, sender profile and polling runs used the production build of the ap
 - With SQLite, run one instance. The sign in limits and the sync lock are kept per process, and a second instance would not share them. Postgres allows more than one instance, with the per process limits still counted separately.
 - Staff accounts have two roles. There is no per thread permission, so every signed in person can read every thread.
 - Security: no two factor sign in, no Content Security Policy, no audit trail, rate limits that are per instance, and a stolen cookie works until it expires. [Security](security.md) has the detail.
-- The app does not do routing rules, SLAs, reporting, macros, canned replies, bots or AI replies, voice, email or a customer profile. [Shared inbox or hosted helpdesk?](shared-inbox-or-hosted-helpdesk.md) says when a hosted tool is the better choice.
+- The app does not do routing rules, SLAs, reporting, macros, canned replies, bots or AI replies, voice, email or a customer profile.
 
 ## Things that follow from Sent
 

@@ -70,23 +70,15 @@ Sent processes the opt out and, from then on, does not deliver messages to that 
 
 They follow different rules. SMS, RCS and auto-detect follow Sent's rule: free text is allowed once the contact has ever replied, or for 7 days after an approved template. WhatsApp follows Meta's 24 hour window. A person who texted you last month can be answered on SMS today, and not on WhatsApp.
 
-## Alternatives
+## Teams
 
 **Is there an open source shared inbox for SMS and WhatsApp?**
 
-Yes, this one is: a Next.js and TypeScript example on the Sent API where teammates share threads, take and release them, leave internal notes and see the WhatsApp 24 hour window as a countdown. Others exist. [Should I build a shared inbox on Sent or use a hosted helpdesk?](shared-inbox-or-hosted-helpdesk.md) lists what I read about wacrm, Kapso's inbox, `zavudev/zavu-inbox` and Chatwoot.
+Yes, this one is: a Next.js and TypeScript example on the Sent API where teammates share threads, take and release them, leave internal notes and see the WhatsApp 24 hour window as a countdown.
 
 **Can several people answer customers from one number?**
 
 Yes, one at a time per thread. [How do I stop two teammates answering the same customer?](how-do-i-stop-two-teammates-answering-the-same-customer.md) explains the holder rule.
-
-**Is this an alternative to Twilio Flex?**
-
-It covers one small part of what Flex is: a team replying to SMS, WhatsApp and RCS threads. It has no routing, queues, voice or reports. [The comparison](shared-inbox-or-hosted-helpdesk.md) says what each documents and when a hosted tool is the better choice.
-
-**Should I use Twilio Flex or a hosted helpdesk instead?**
-
-It depends on what you need. If you need routing, reporting, SLAs, macros or other channels, a hosted tool does more than this example. If you use Sent and want a small, readable inbox you can change, this is a place to start. [Should I build a shared inbox on Sent or use a hosted helpdesk?](shared-inbox-or-hosted-helpdesk.md) compares Twilio Flex, Front, respond.io, wacrm and Kapso's inbox using only what I read on 2026-12-18.
 
 ## Setup and security
 

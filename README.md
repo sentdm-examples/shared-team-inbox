@@ -15,7 +15,7 @@
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green.svg">
 </p>
 
-**Who it is for.** You send texts and WhatsApp messages through Sent, customers reply, and the replies need to land where a small team can see them, answer them and hand them over. If you were about to wire up Twilio Flex or buy a hosted helpdesk for that, [the comparison](docs/shared-inbox-or-hosted-helpdesk.md) lists what each one documents, with the page and the date it was read, and says when a hosted tool is the better choice. This example is the inbox sibling of [two-way-support-bot](https://github.com/sentdm-examples/two-way-support-bot), which answers texts with a keyword bot and hands over to a person. It has no bot, no routing rules, no reports and no email; [limitations](docs/limitations.md) is the full list, including what was not run against a real Sent account.
+**Who it is for.** You send texts and WhatsApp messages through Sent, customers reply, and the replies need to land where a small team can see them, answer them and hand them over. This example is the inbox sibling of [two-way-support-bot](https://github.com/sentdm-examples/two-way-support-bot), which answers texts with a keyword bot and hands over to a person. It has no bot, no routing rules, no reports and no email; [limitations](docs/limitations.md) is the full list.
 
 Looking for: a shared inbox for SMS and WhatsApp in Next.js, a team inbox on a messaging API, one conversation per contact across channels, human replies to WhatsApp messages, a WhatsApp 24 hour window indicator, replying with a template when the window is closed, showing why a message was blocked, assigning a conversation to a teammate, internal notes on a customer thread, a `message.received` webhook handler with signature verification and deduplication, and a reader for `GET /v3/conversations`. Start with [How do I browse Sent conversations in an inbox?](docs/how-do-i-browse-sent-conversations-in-an-inbox.md), [How does the WhatsApp 24 hour window work in a shared inbox?](docs/whatsapp-24-hour-window.md), [How do I reply when a WhatsApp window is closed?](docs/how-do-i-reply-when-a-whatsapp-window-is-closed.md) and [How do I show why a message was blocked?](docs/how-do-i-show-why-a-message-was-blocked.md), then the [FAQ](docs/faq.md).
 
@@ -41,7 +41,6 @@ More detail is in [architecture](docs/architecture.md), [features](docs/features
 - [How do I verify a signed Sent webhook and skip duplicate events?](docs/how-do-i-verify-a-signed-sent-webhook-and-skip-duplicates.md)
 - [What happens when a customer texts STOP in a shared inbox?](docs/what-happens-when-a-customer-texts-stop.md)
 - [Why do my WhatsApp replies not show up in the inbox?](docs/why-do-my-whatsapp-replies-not-show-up-in-the-inbox.md)
-- [Should I build a shared inbox on Sent or use a hosted helpdesk?](docs/shared-inbox-or-hosted-helpdesk.md)
 - [How do I try the shared team inbox with my own phone?](docs/try-it-live.md)
 
 ## Demo
@@ -318,7 +317,7 @@ One person holds a thread. Replying to a thread someone else holds asks for a ta
 
 No. It is a human inbox. [two-way-support-bot](https://github.com/sentdm-examples/two-way-support-bot) shows a keyword bot with a handover to a person.
 
-More answers are in the [FAQ](docs/faq.md): SQLite or Postgres, opt out, one account or a sender profile, Twilio Flex and hosted helpdesks.
+More answers are in the [FAQ](docs/faq.md): SQLite or Postgres, opt out, one account or a sender profile, and the WhatsApp window.
 
 ## Good to know
 

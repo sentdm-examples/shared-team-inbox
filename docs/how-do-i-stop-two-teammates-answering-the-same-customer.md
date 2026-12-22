@@ -16,7 +16,7 @@ Internal notes stay inside the app. They are never sent to the contact.
 
 Read state is shared, not per person, and the browser polls every few seconds, with no push. Two people looking at the same free thread may not see each other until the next poll.
 
-There is no round robin, no routing rules and no timers. The [comparison](shared-inbox-or-hosted-helpdesk.md) says when a hosted helpdesk is the better choice for that. [Limitations](limitations.md) is the full list.
+There is no round robin, no routing rules and no timers. [Limitations](limitations.md) is the full list.
 
 ## Where it is in the code
 
