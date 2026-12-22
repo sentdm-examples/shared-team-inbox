@@ -111,10 +111,10 @@ npm run setup:webhook -- https://your-public-url --write-env
 **`SENT_SANDBOX` is `true` in the Render blueprint, so a first deploy delivers nothing: a reply is checked by Sent and shown as simulated. Reads of `GET /v3/conversations` are always real reads. On Vercel the button asks you to choose it, because the app default is `false`.**
 
 - Render gives you an always on Docker service and a managed Postgres database, $13 a month at the prices on Render's pricing page on 2026-12-18: $7 for the `0.5c-512mb` web service and $6 for the `0.1c-256mb` database. A free web service sleeps after 15 minutes and a free database expires after 30 days, and this database holds the notes, owners and read marks that Sent cannot give back, so the blueprint uses paid plans. [`render.yaml`](render.yaml) explains the choice.
-- Vercel runs the app as functions with a Neon Postgres database added through the Vercel integration. What it costs depends on your Vercel and Neon plans, which were not checked. [`vercel.json`](vercel.json) holds the region.
+- Vercel runs the app as functions with a Neon Postgres database added through the Vercel integration. What it costs depends on your Vercel and Neon plans, which were not checked. [`vercel.json`](vercel.json) holds the region and the framework. Deployed from the pull request branch to Vercel on 2026-12-22 with Postgres 17 and the sandbox on, and driven with Playwright: 27 of 27 checks passed, see [Going live](docs/going-live.md#vercel).
 - Docker runs anywhere: one container, with Postgres or a volume for SQLite.
 
-The buttons clone this repository and deploy from its default branch. The blueprint passes Render's published schema with 0 errors, and `tests/deploy.test.ts` pins both buttons. The Vercel settings are those the sibling [multi-tenant-voice-starter](https://github.com/sentdm-examples/multi-tenant-voice-starter) found with a real throwaway deploy on 2026-12-16.
+The buttons clone this repository and deploy from its default branch. The blueprint passes Render's published schema with 0 errors, and `tests/deploy.test.ts` pins both buttons. The Vercel settings started from what the sibling [multi-tenant-voice-starter](https://github.com/sentdm-examples/multi-tenant-voice-starter) found with a real throwaway deploy on 2026-12-16, and a deploy of this repository on 2026-12-22 changed one of them: `vercel.json` now names Next.js as the framework.
 
 ### The webhook comes second
 
@@ -251,7 +251,7 @@ shared-team-inbox/
 ├── AGENTS.md, CONTRIBUTING.md, SECURITY.md, LICENSE
 ├── Dockerfile, docker-entrypoint.sh
 ├── render.yaml                 Render Blueprint: a Docker web service and a Postgres database
-├── vercel.json, .vercelignore  The Vercel region, and what an upload leaves out
+├── vercel.json, .vercelignore  The Vercel region and framework, and what an upload leaves out
 ├── instrumentation.ts          Starts the runtime and prints the startup notices
 └── package.json, biome.json, next.config.ts, tsconfig.json
 ```

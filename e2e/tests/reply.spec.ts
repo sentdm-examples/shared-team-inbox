@@ -2,6 +2,7 @@ import { newContact, unique } from '../support/api';
 import { mock } from '../support/mock';
 import { within } from '../support/env';
 import { expect, test } from '../support/test';
+import { audit } from '../support/axe';
 import { message, messages, openThread, replyBox, sendButton, sendReply } from '../support/ui';
 
 const HOUR = 3_600_000;
@@ -181,7 +182,7 @@ test.describe('internal notes stay inside', () => {
 });
 
 test.describe('template replies', () => {
-  test('a closed WhatsApp window asks for a template, which is filled in and sent', async ({ as }) => {
+  test('a closed WhatsApp window asks for a template, which is filled in and sent', async ({ as }, info) => {
     const { page, api } = await as('ana');
     const contact = await newContact(api, { channel: 'whatsapp', text: 'Can I change my visit?', at: 30 * HOUR });
     await openThread(page, contact);
@@ -208,6 +209,7 @@ test.describe('template replies', () => {
     await expect(sent).toBeVisible();
     await expect(sent).toContainText('Template: reopen_conversation');
     await expect(sent).toHaveAttribute('data-status', /DELIVERED|READ/, within(20_000));
+    await audit(page, 'a thread with a sent template message', info);
     // The template goes out as a template with its values, and a template does not open the WhatsApp window.
     const request = (await mock.requests('/v3/messages')).find((entry) => entry.body?.to?.includes(contact.phone));
     expect(request?.body?.template?.parameters).toEqual({ customer_name: 'Priya', business_name: 'Maple Street Dental' });

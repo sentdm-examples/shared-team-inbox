@@ -109,11 +109,12 @@ test('the Dockerfile makes /app readable for the node user, because COPY keeps t
   assert.ok(docker.indexOf('chmod -R a+rX /app') > docker.lastIndexOf('COPY '), 'the chmod has to come after the last COPY');
 });
 
-test('vercel.json has no framework or functions key, which Vercel refuses next to the services it reads from render.yaml', () => {
+test('vercel.json names Next.js as the framework, because render.yaml makes the Vercel CLI pick the services preset, and has no functions key', () => {
   const vercel = JSON.parse(read('vercel.json')) as Record<string, unknown>;
   assert.ok(existsSync(new URL('../render.yaml', import.meta.url)));
-  assert.equal('framework' in vercel, false);
+  assert.equal(vercel.framework, 'nextjs');
   assert.equal('functions' in vercel, false);
+  assert.equal('services' in vercel, false);
   assert.deepEqual(vercel.regions, ['iad1']);
 });
 

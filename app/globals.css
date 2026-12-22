@@ -355,6 +355,8 @@ dialog::backdrop { background: var(--scrim); backdrop-filter: blur(3px); }
 .msg-body.none { font-style: italic; opacity: 0.8; }
 .msg-header { font-weight: 600; white-space: pre-wrap; }
 .msg-footer, .msg-template, .msg-media { font-size: 12px; opacity: 0.8; white-space: pre-wrap; }
+/* White on the blue outbound bubble is 4.6 to 1 at full strength, 3.8 at 0.85 and 3.6 at 0.8, so the small lines of an outbound bubble keep full strength. */
+.msg.out:not(.problem) .msg-footer, .msg.out:not(.problem) .msg-template, .msg.out:not(.problem) .msg-media, .msg.out:not(.problem) .msg-body.none, .msg.out:not(.problem) .msg-buttons li { opacity: 1; }
 .msg-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .msg-buttons li { padding: 1px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; opacity: 0.85; }
 .msg-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; color: var(--muted); font-size: 12px; }
@@ -379,7 +381,7 @@ dialog::backdrop { background: var(--scrim); backdrop-filter: blur(3px); }
 .template-form { display: grid; gap: 10px; }
 .preview { display: grid; gap: 6px; padding: 10px 14px; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--card); }
 .template-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
-mark.var { padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); font: 500 12.5px/1.6 var(--mono); }
+mark.var { padding: 1px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-text); font: 500 12.5px/1.6 var(--mono); }
 .var-filled { padding: 1px 4px; border-radius: 5px; background: var(--good-soft); font-weight: 500; }
 
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
