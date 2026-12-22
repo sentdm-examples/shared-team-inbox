@@ -20,7 +20,7 @@ The offline demo is fictional: Maple Street Dental, patients with names and numb
 | A8 People | `team.spec.ts`, `variants.exclusive.spec.ts` (the last admin) | Nothing |
 | A9 Sign in limits and sessions | `auth.spec.ts`, `variants.exclusive.spec.ts` (a session that expired, made with a known secret) | Waiting out 12 hours is not done |
 | A10 Phone width and appearance | `phone.phone.spec.ts`, `a11y.spec.ts` (light and dark) | A real phone, the on screen keyboard, whether the dark theme looks right, zoom to 200 percent |
-| A11 Keyboard use and accessibility | `a11y.spec.ts`, `phone.phone.spec.ts` (axe, accessible names, the accessibility tree of the thread view) | A session with a screen reader reading the live region, in VoiceOver, NVDA and TalkBack. The suite is an automated scan, not that session |
+| A11 Keyboard use and accessibility | `a11y.spec.ts`, `phone.phone.spec.ts` (axe, accessible names, the accessibility tree of the thread view) | A screen reader reading the live region in NVDA and TalkBack. The maintainer reported checking VoiceOver on a Mac on 2026-12-22 (sign in page and an open thread, no problems, no log) |
 | Setup checks in each state | `setup.exclusive.spec.ts`, `variants.exclusive.spec.ts` | Nothing |
 
 Parts B and C are not covered by the browser suite and stay as written: they need a real Sent account, your own phone and a host. The copy button of the setup page depends on the clipboard permission of the browser and is not run either.
@@ -163,7 +163,7 @@ No run recorded in this repository clicked the deploy buttons from the README. T
 | A visible Chrome window driven by Playwright, doing what a person does by hand | 2026-12-20 | The offline demo | 14 of 14 checks passed |
 | A guided Chrome window driven by Playwright, the owner confirming on the handset | 2026-12-21 | Real Sent, one guarded handset | 31 passed, 0 failed, 2 could not be verified |
 
-No person walked through these steps without Playwright. Not tested: a session with a screen reader, a real iPhone (WebKit with an iPhone 13 profile runs a smoke subset in CI), and RCS.
+No person walked through these steps without Playwright, except the check the maintainer reported on 2026-12-22: the deployed demo on an iPhone in Safari (model and iOS version not recorded) and VoiceOver on a Mac, no problems found, no log. Not tested: NVDA, TalkBack, and RCS.
 
 
 ## Record of runs before the pull request
@@ -224,7 +224,7 @@ One tab with the list and a thread open makes 21 requests a minute and transfers
 
 #### Still unverified
 
-- The full suite runs on Chrome only, by the owner's decision, and Firefox and WebKit run a smoke subset (added after this record). No screen reader session was run, and the pages were not driven on a phone. The Playwright suite runs against the offline mock only: nothing of it touched real Sent. The live run above was a separate session.
+- The full suite runs on Chrome only, by the owner's decision, and Firefox and WebKit run a smoke subset (added after this record). The maintainer reported a check on 2026-12-22 on an iPhone in Safari and with VoiceOver on a Mac (no log). The Playwright suite runs against the offline mock only: nothing of it touched real Sent. The live run above was a separate session.
 
 ### Decisions for the reviewer
 

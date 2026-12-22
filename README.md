@@ -270,6 +270,7 @@ npm run e2e      # Playwright on Chrome against the offline demo
 - CI on the pull request: `build`, `e2e (browsers)`, `e2e (exclusive)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass. Code scanning has 0 open alerts.
 - 2026-12-21, a live run with one real handset (a Chrome window driven by Playwright, the owner confirming on the phone): 31 checks passed, 0 failed, 2 could not be verified. It cost 0.441 USD for 7 messages.
 - Against real Sent, 2026-12-21 and 2026-12-22: `npm run live:checklist` (8 of 11 passed, 0 failed, 3 skipped on 2026-12-21; 5 of 11 on 2026-12-22, where the handset sent no SMS or STOP), sandbox mode, a sender profile, the polling cost, a WhatsApp text that arrived by webhook, a WhatsApp reply that reached DELIVERED, and a free text outside the window that Sent refused with its code and sentence (27 checks passed, 0 failed).
+- 2026-12-22, reported by the maintainer (no log): the deployed demo on Vercel, in sandbox mode, opened on an iPhone (model and iOS version not recorded) in Safari (sign in, the thread list, a thread and a reply) and checked with VoiceOver on a Mac (the sign in page and an open thread). No problems found.
 
 The full dated record, with counts per run and what each run showed, is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person. What the app leaves out is in [docs/limitations.md](docs/limitations.md).
 
