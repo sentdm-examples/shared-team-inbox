@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { callbackHeaders, REPLAY_WINDOW_SECONDS, signPayload, verifySignature, webhookHeaders } from '../src/signature';
+import { REPLAY_WINDOW_SECONDS, signPayload, verifySignature, webhookHeaders } from '../src/signature';
 
 const SECRET = `whsec_${Buffer.from('0123456789abcdef0123456789abcdef').toString('base64')}`;
 const OTHER = `whsec_${Buffer.from('ffffffffffffffffffffffffffffffff').toString('base64')}`;
@@ -86,11 +86,6 @@ test('version 1 webhook headers sign over the webhook id and deduplicate on the 
 test('version 1 headers without an event id are refused, because there would be nothing to deduplicate on', () => {
   assert.equal(webhookHeaders(new Headers({ 'x-webhook-id': 'cfg_1', 'x-webhook-timestamp': '1', 'x-webhook-signature': 'v1,x' })), null);
   assert.equal(webhookHeaders(new Headers()), null);
-});
-
-test('callback headers are the X-Webhook headers without an event id', () => {
-  assert.deepEqual(callbackHeaders(new Headers({ 'x-webhook-id': 'cb', 'x-webhook-timestamp': '5', 'x-webhook-signature': 'v1,y' })), { signedId: 'cb', timestamp: '5', signature: 'v1,y' });
-  assert.equal(callbackHeaders(new Headers({ 'webhook-id': 'cb', 'webhook-timestamp': '5', 'webhook-signature': 'v1,y' })), null);
 });
 
 test('a known vector from the Standard Webhooks scheme verifies', () => {

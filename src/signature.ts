@@ -23,12 +23,6 @@ export function webhookHeaders(headers: Headers): (SignatureHeaders & { eventId:
   return null;
 }
 
-// The headers of a question Sent posts to a voice number's callback URL.
-export function callbackHeaders(headers: Headers): SignatureHeaders | null {
-  const found = { signedId: read(headers, 'x-webhook-id'), timestamp: read(headers, 'x-webhook-timestamp'), signature: read(headers, 'x-webhook-signature') };
-  return found.signedId && found.timestamp && found.signature ? found : null;
-}
-
 function keyOf(secret: string): Buffer {
   return Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
 }
