@@ -1,0 +1,172 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: platform_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d platform_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run lint:prose
+      - name: Tests on SQLite
+        run: npm test
+      - name: Tests on Postgres
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/platform_test
+      - run: npm run audit:deps
+      - run: npm run build
+
+  # The browser suite: the offline demo (the app and the mock of Sent) driven through Chrome (Chromium) with Playwright, by the owner's decision. Firefox and Safari are not tested. It uses no
+  # secret and calls no real service.
+  e2e:
+    name: e2e (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The two groups start an app each, so the tests that change what every other test sees do not wait for the browser projects.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [browsers, exclusive]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.group }}-${{ steps.playwright.outputs.version }}
+      - name: Install the browsers
+        run: npx playwright install --with-deps chromium
+      - name: End to end tests
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_GROUP: ${{ matrix.group }}
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.group }}
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+
+  # The image on an amd64 runner: build it, start a container with the settings the app requires and a dummy key (no call to Sent is needed to start),
+  # wait for the container to report healthy, check the architecture, /healthz and the sign in page, then stop it.
+  docker:
+    name: docker (amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t shared-team-inbox .
+      - name: Run the container
+        run: |
+          docker run -d --name inbox -p 3000:3000 \
+            -e SENT_DM_API_KEY=ci-placeholder-key \
+            -e ADMIN_PASSWORD=ci-admin-passphrase \
+            -e SESSION_SECRET=ci-session-secret-of-at-least-thirty-two-characters \
+            -e SENT_SANDBOX=true \
+            -v inbox-data:/app/data shared-team-inbox
+          for i in $(seq 1 30); do
+            state=$(docker inspect --format '{{.State.Health.Status}}' inbox)
+            echo "health: $state"
+            [ "$state" = healthy ] && break
+            sleep 3
+          done
+          [ "$state" = healthy ]
+      - name: Check architecture, health and the sign in page
+        run: |
+          arch=$(docker exec inbox uname -m)
+          echo "architecture: $arch"
+          [ "$arch" = x86_64 ]
+          curl --fail --silent --show-error http://localhost:3000/healthz
+          echo
+          curl --fail --silent --show-error --output /dev/null --write-out 'sign in page: %{http_code}\n' http://localhost:3000/sign-in
+      - name: Show the log and stop the container
+        if: always()
+        run: |
+          docker logs inbox || true
+          docker stop inbox || true
+
+  # A short smoke subset on Firefox, WebKit and WebKit with an iPhone 13 profile (sign in, a message arrives without a refresh, take and reply, a note, a template
+  # on a closed window, STOP and START). The full suite stays on Chrome. WebKit with an iPhone viewport approximates Safari on iOS and is not a real iPhone. This job does
+  # not retry, so a flaky test fails it instead of passing on a second try.
+  e2e-engines:
+    name: e2e (firefox and webkit smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Cache the browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-engines-${{ steps.playwright.outputs.version }}
+      - name: Install Firefox and WebKit
+        run: npx playwright install --with-deps firefox webkit
+      - name: Smoke tests
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_GROUP: engines
+      - name: Count the results
+        if: always()
+        run: npx tsx e2e/summary.ts
+      - name: Keep the report and the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-engines
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
