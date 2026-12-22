@@ -263,7 +263,7 @@ npm run check    # typecheck, lint, prose lint, tests, dependency audit
 npm run e2e      # Playwright on Chrome against the offline demo
 ```
 
-- `npm run check`: 494 tests, 491 passed, 0 failed, 3 Postgres only tests skipped on SQLite. CI runs all 494 on Postgres 17.
+- `npm run check`: 493 tests, 490 passed, 0 failed, 3 Postgres only tests skipped on SQLite. CI runs all 493 on Postgres 17.
 - Playwright on Chrome in CI: 194 tests in two jobs, desktop and a 390 by 844 touch viewport, all passed, none retried. It includes an axe scan on every page and state at both widths (it fails on a serious or critical violation, no rule is switched off) and accessibility tree checks of the thread view.
 - Firefox and WebKit run a smoke subset in CI (`e2e (firefox and webkit smoke)`: 6 tests on each of Firefox, WebKit and WebKit with an iPhone 13 profile, no retries).
 - CI on the pull request: `build`, `e2e (browsers)`, `e2e (exclusive)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass. Code scanning has 0 open alerts.
