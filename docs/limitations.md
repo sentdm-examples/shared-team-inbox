@@ -63,7 +63,7 @@ The sandbox, sender profile and polling runs used the production build of the ap
 - The live checklist did not pass as a whole in one run. Its SMS, STOP and START steps all passed on 2026-12-21 (8 of 11), and the 2026-12-22 run (5 of 11) had no SMS or STOP from the handset. Its blocked send step was skipped both times because it was not run with `--blocked-phone`. The blocked send itself was run live on 2026-12-22 (see the table above, `WHATSAPP_TEMPLATE_REQUIRED`). `CONVERSATION_TEMPLATE_REQUIRED` stays a finding of the mock and the documentation. Against the mock, `e2e/tests/blocked.spec.ts` covers the reason, the Blocked filter and Mark handled for `CONVERSATION_TEMPLATE_REQUIRED`, `WHATSAPP_TEMPLATE_REQUIRED` and `BUSINESS_004`, and a send that Sent refuses outright.
 - A real template variable validation error was not run. Polling was measured on an account of 27 contacts only.
 - Retries of a webhook by Sent, and the account being turned off after an hour of failures, were not observed.
-- Not tested: RCS and MMS (the account has no RCS agent, and its messages are SMS and WhatsApp; the offline test `e2e/tests/reply.spec.ts`, "an RCS thread is answered on RCS", covers the app side), and the Vercel and Render buttons (they work only after the pull request is merged).
+- Not tested: RCS and MMS (the account has no RCS agent, and its messages are SMS and WhatsApp; the offline test `e2e/tests/reply.spec.ts`, "an RCS thread is answered on RCS", covers the app side), and the Vercel and Render buttons. Nobody has clicked either button for this repository and no Render or Vercel deploy of it was seen, because the buttons deploy from the default branch.
 - Not run: a session with a real screen reader (VoiceOver, NVDA, TalkBack) and a real iPhone. Accessibility is checked by an automated scan and accessible name checks. The full browser suite runs on Chrome (Chromium) only, by the owner's decision, and Firefox and WebKit run a smoke subset in CI. WebKit with an iPhone viewport approximates Safari on iOS but is not a real iPhone.
 
 [Going live](going-live.md) lists the checks to run on your own account.
@@ -84,6 +84,7 @@ The sandbox, sender profile and polling runs used the production build of the ap
 - One account or one sender profile per deployment. There is no view across profiles and no tenant model.
 - With SQLite, run one instance. The sign in limits and the sync lock are kept per process, and a second instance would not share them. Postgres allows more than one instance, with the per process limits still counted separately.
 - Staff accounts have two roles. There is no per thread permission, so every signed in person can read every thread.
+- Security: no two factor sign in, no Content Security Policy, no audit trail, rate limits that are per instance, and a stolen cookie works until it expires. [Security](security.md) has the detail.
 - The app does not do routing rules, SLAs, reporting, macros, canned replies, bots or AI replies, voice, email or a customer profile. [Shared inbox or hosted helpdesk?](shared-inbox-or-hosted-helpdesk.md) says when a hosted tool is the better choice.
 
 ## Things that follow from Sent

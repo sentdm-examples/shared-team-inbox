@@ -114,7 +114,7 @@ npm run setup:webhook -- https://your-public-url --write-env
 - Vercel runs the app as functions with a Neon Postgres database added through the Vercel integration. What it costs depends on your Vercel and Neon plans, which were not checked. [`vercel.json`](vercel.json) holds the region.
 - Docker runs anywhere: one container, with Postgres or a volume for SQLite.
 
-The buttons clone this repository, so they work once this code is on the default branch. **Not observed:** nobody has clicked either button, and no Render or Vercel deploy of this repository was seen. The blueprint passes Render's published schema with 0 errors, and `tests/deploy.test.ts` pins both buttons. The Vercel settings are those the sibling [multi-tenant-voice-starter](https://github.com/sentdm-examples/multi-tenant-voice-starter) found with a real throwaway deploy on 2026-12-16.
+The buttons clone this repository and deploy from its default branch. The blueprint passes Render's published schema with 0 errors, and `tests/deploy.test.ts` pins both buttons. The Vercel settings are those the sibling [multi-tenant-voice-starter](https://github.com/sentdm-examples/multi-tenant-voice-starter) found with a real throwaway deploy on 2026-12-16.
 
 ### The webhook comes second
 
@@ -265,13 +265,13 @@ npm run e2e      # Playwright on Chrome against the offline demo
 ```
 
 - `npm run check`: 494 tests, 491 passed, 0 failed, 3 Postgres only tests skipped on SQLite. CI runs all 494 on Postgres 17.
-- Playwright on Chrome in CI: 194 tests in two jobs, desktop and a 390 by 844 touch viewport, all passed, none retried. It includes an axe scan on every page and state at both widths (it fails on a serious or critical violation, no rule is switched off) and accessibility tree checks of the thread view. That is an automated scan, not a session with a screen reader: VoiceOver was not run.
-- Firefox and WebKit run a smoke subset in CI (`e2e (firefox and webkit smoke)`: 6 tests on each of Firefox, WebKit and WebKit with an iPhone 13 profile, no retries). WebKit with an iPhone viewport approximates Safari on iOS but is not a real iPhone.
+- Playwright on Chrome in CI: 194 tests in two jobs, desktop and a 390 by 844 touch viewport, all passed, none retried. It includes an axe scan on every page and state at both widths (it fails on a serious or critical violation, no rule is switched off) and accessibility tree checks of the thread view.
+- Firefox and WebKit run a smoke subset in CI (`e2e (firefox and webkit smoke)`: 6 tests on each of Firefox, WebKit and WebKit with an iPhone 13 profile, no retries).
 - CI on the pull request: `build`, `e2e (browsers)`, `e2e (exclusive)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass. Code scanning has 0 open alerts.
 - 2026-12-21, a live run with one real handset (a Chrome window driven by Playwright, the owner confirming on the phone): 31 checks passed, 0 failed, 2 could not be verified. It cost 0.441 USD for 7 messages.
-- Against real Sent, 2026-12-21 and 2026-12-22: `npm run live:checklist` (8 of 11 passed, 0 failed, 3 skipped on 2026-12-21; 5 of 11 on 2026-12-22, where the handset sent no SMS or STOP), sandbox mode, a sender profile, the polling cost, a WhatsApp text that arrived by webhook and a WhatsApp reply that reached DELIVERED, and a blocked send (27 checks passed, 0 failed).
+- Against real Sent, 2026-12-21 and 2026-12-22: `npm run live:checklist` (8 of 11 passed, 0 failed, 3 skipped on 2026-12-21; 5 of 11 on 2026-12-22, where the handset sent no SMS or STOP), sandbox mode, a sender profile, the polling cost, a WhatsApp text that arrived by webhook, a WhatsApp reply that reached DELIVERED, and a free text outside the window that Sent refused with its code and sentence (27 checks passed, 0 failed).
 
-The full dated record, with counts per run and what each run showed, is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
+The full dated record, with counts per run and what each run showed, is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person. What the app leaves out is in [docs/limitations.md](docs/limitations.md).
 
 ## Security
 
@@ -282,7 +282,6 @@ Details are in [docs/security.md](docs/security.md). [SECURITY.md](SECURITY.md) 
 - Passwords are hashed with scrypt. Sessions are HMAC signed cookies (`HttpOnly`, `SameSite=Lax`, `Secure` on https, 12 hours) that end when the person is switched off or changes their password. Sign in is limited per user name, per address and overall, and counted before the password is checked.
 - Writes under `/api/` need `application/json` and a matching `Origin` when one is sent.
 - Text from contacts is stored as typed and shown as text. Control characters, zero width characters and bidirectional overrides are removed.
-- Not covered: two factor sign in, a Content Security Policy, an audit trail, per instance rate limits, and revoking a stolen cookie before it expires.
 
 ## FAQ
 
@@ -320,21 +319,16 @@ No. It is a human inbox. [two-way-support-bot](https://github.com/sentdm-example
 
 More answers are in the [FAQ](docs/faq.md): SQLite or Postgres, opt out, one account or a sender profile, Twilio Flex and hosted helpdesks.
 
-## Limitations
+## Good to know
 
-- Not tested: RCS (the account has no RCS agent), a WhatsApp window that closed, with the template reply, against real Sent (it needs 24 hours after a WhatsApp message; offline Playwright tests cover it), and the Vercel and Render buttons (they work only after the pull request is merged).
-- The live checklist last passed its SMS, STOP and START steps in one run on 2026-12-21. The 2026-12-22 run had no SMS or STOP from the handset.
-- Accessibility is checked by an automated scan and by accessible name checks, and a real VoiceOver session was not run. Firefox and WebKit run a smoke subset in CI, and WebKit with an iPhone viewport is not a real iPhone.
-- One Sent account, or one sender profile with `SENT_PROFILE_ID`. No tenants.
-- A thread starts when a contact writes or a message to them exists at Sent. There is no form to start a conversation with a new number.
-- Inbound media is flagged, not shown. No attachments can be sent.
-- Read state is shared, not per person. The browser polls every few seconds, there is no push.
-- Only Sent's default keywords are known to the opt out and window rules. A custom keyword shows up after a contact event or Refresh this thread.
-- A message Sent reroutes after a carrier failure keeps its FAILED status here, as the status rule in Sent's docs says.
-- A read of `GET /v3/conversations` fetches at most `SYNC_MAX_PAGES` pages of 100 messages, and statuses of older messages are not refreshed.
-- With SQLite, run one instance.
+- RCS threads need an RCS agent registered with Sent.
+- If your WhatsApp or SMS number belongs to a child sender profile, set `SENT_PROFILE_ID` and register the webhook with `--inheritable`. The setup page warns when it finds profiles. See [Why do my WhatsApp replies not show up in the inbox?](docs/why-do-my-whatsapp-replies-not-show-up-in-the-inbox.md).
+- The WhatsApp 24 hour window decides what the reply form offers: free text inside it, an approved template after it closes.
+- SQLite and Postgres share one SQL implementation. Use SQLite for one instance and Postgres for more.
+- `SENT_SANDBOX=true` makes Sent validate a send and deliver nothing. The Render blueprint ships with it on.
+- The Vercel and Render buttons deploy from the default branch of this repository.
 
-The full list is in [limitations](docs/limitations.md).
+The full list of what the app leaves out is in [limitations](docs/limitations.md).
 
 ## Related examples
 
