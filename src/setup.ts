@@ -31,14 +31,28 @@ export function createSetup(deps: { sent: Sent; account: Account; store: Store; 
     );
 
     let accountId: string | null = null;
+    // A key of the organization sees the organization. When the organization has sender profiles, the messages of a number that belongs to a profile are recorded
+    // inside that profile, so a read at organization level does not list them and a webhook gets their events only when it is inheritable.
+    let profileCount = 0;
     try {
       accountId = await account.id();
-      items.push({
-        id: 'account',
-        label: 'Sent account',
-        state: 'done',
-        detail: config.profileId ? `Reading and sending as the sender profile ${accountId}.` : `Reading and sending as the organization ${accountId}.`,
-      });
+      if (!config.profileId) profileCount = (await sent.me()).profiles;
+      items.push(
+        profileCount > 0
+          ? {
+              id: 'account',
+              label: 'Sent account',
+              state: 'warn',
+              detail: `Reading and sending as the organization ${accountId}, which has ${profileCount} sender profiles. A WhatsApp number or an SMS number that belongs to a profile records its messages inside that profile, so they do not appear in a read at organization level.`,
+              fix: 'Set SENT_PROFILE_ID to the id of the profile that owns your number (GET /v3/me lists the profiles), and restart the app.',
+            }
+          : {
+              id: 'account',
+              label: 'Sent account',
+              state: 'done',
+              detail: config.profileId ? `Reading and sending as the sender profile ${accountId}.` : `Reading and sending as the organization ${accountId}.`,
+            },
+      );
     } catch (err) {
       items.push({ id: 'account', label: 'Sent account', state: 'todo', detail: `Could not read the account from Sent: ${problem(err)}`, fix: 'Check SENT_DM_API_KEY, and SENT_BASE_URL if you set it.' });
     }
@@ -61,7 +75,7 @@ export function createSetup(deps: { sent: Sent; account: Account; store: Store; 
         : { id: 'public_url', label: 'Public address', state: 'warn', detail: 'PUBLIC_BASE_URL is not set, so this page cannot name the address that Sent should post to.', fix: 'Set PUBLIC_BASE_URL to the https address of this app.' },
     );
 
-    items.push(await webhookItem(webhookUrl));
+    items.push(await webhookItem(webhookUrl, profileCount));
 
     const lastSyncAt = await syncer.lastSyncAt();
     const lastError = await syncer.lastError();
@@ -77,7 +91,7 @@ export function createSetup(deps: { sent: Sent; account: Account; store: Store; 
     return { items, sandbox: config.sandbox, accountId, webhookUrl, lastSyncAt, ignoredEvents: ignored };
   }
 
-  async function webhookItem(webhookUrl: string | null): Promise<SetupItem> {
+  async function webhookItem(webhookUrl: string | null, profileCount: number): Promise<SetupItem> {
     const base = { id: 'webhook' as const, label: 'Webhook at Sent' };
     if (!webhookUrl) return { ...base, state: 'todo', detail: 'Without a public address there is no webhook address to look for.', fix: 'Set PUBLIC_BASE_URL first.' };
     let hooks: SentWebhook[];
@@ -95,6 +109,14 @@ export function createSetup(deps: { sent: Sent; account: Account; store: Store; 
     const wantsContact = mine.eventTypes.includes('contact');
     if (!wantsMessages) return { ...base, state: 'warn', detail: 'The webhook does not subscribe to message events, so replies do not arrive.', fix: 'Add the message event type in the Sent dashboard.' };
     if (!wantsContact) return { ...base, state: 'warn', detail: 'The webhook subscribes to message events but not contact events, so an opt-out shows only after Refresh this thread.', fix: 'Add the contact event type in the Sent dashboard.' };
+    if (profileCount > 0 && !mine.inheritable) {
+      return {
+        ...base,
+        state: 'warn',
+        detail: `The organization has ${profileCount} sender profiles and this webhook is not inheritable, so the events of the profiles, such as a WhatsApp text from a customer, do not reach it.`,
+        fix: `Register an inheritable webhook: npm run setup:webhook -- ${config.publicBaseUrl} --inheritable --write-env`,
+      };
+    }
     return { ...base, state: 'done', detail: `Active, subscribed to ${mine.eventTypes.join(' and ')} events${mine.failures > 0 ? `, ${mine.failures} failed deliveries in a row` : ''}.` };
   }
 

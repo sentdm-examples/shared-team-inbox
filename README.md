@@ -40,6 +40,7 @@ More detail is in [architecture](docs/architecture.md), [features](docs/features
 - [How do I stop two teammates answering the same customer?](docs/how-do-i-stop-two-teammates-answering-the-same-customer.md)
 - [How do I verify a signed Sent webhook and skip duplicate events?](docs/how-do-i-verify-a-signed-sent-webhook-and-skip-duplicates.md)
 - [What happens when a customer texts STOP in a shared inbox?](docs/what-happens-when-a-customer-texts-stop.md)
+- [Why do my WhatsApp replies not show up in the inbox?](docs/why-do-my-whatsapp-replies-not-show-up-in-the-inbox.md)
 - [Should I build a shared inbox on Sent or use a hosted helpdesk?](docs/shared-inbox-or-hosted-helpdesk.md)
 - [How do I try the shared team inbox with my own phone?](docs/try-it-live.md)
 
@@ -263,12 +264,12 @@ npm run check    # typecheck, lint, prose lint, tests, dependency audit
 npm run e2e      # Playwright on Chrome against the offline demo
 ```
 
-- 2026-12-21, `npm run check`: 493 tests, 490 passed, 0 failed, 3 Postgres only tests skipped on SQLite. CI runs all 493 on Postgres 17.
+- `npm run check`: 494 tests, 491 passed, 0 failed, 3 Postgres only tests skipped on SQLite. CI runs all 494 on Postgres 17.
 - Playwright on Chrome in CI: 194 tests in two jobs, desktop and a 390 by 844 touch viewport, all passed, none retried. It includes an axe scan on every page and state at both widths (it fails on a serious or critical violation, no rule is switched off) and accessibility tree checks of the thread view. That is an automated scan, not a session with a screen reader: VoiceOver was not run.
 - Firefox and WebKit run a smoke subset in CI (`e2e (firefox and webkit smoke)`: 6 tests on each of Firefox, WebKit and WebKit with an iPhone 13 profile, no retries). WebKit with an iPhone viewport approximates Safari on iOS but is not a real iPhone.
 - CI on the pull request: `build`, `e2e (browsers)`, `e2e (exclusive)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass. Code scanning has 0 open alerts.
 - 2026-12-21, a live run with one real handset (a Chrome window driven by Playwright, the owner confirming on the phone): 31 checks passed, 0 failed, 2 could not be verified. It cost 0.441 USD for 7 messages.
-- Against real Sent, 2026-12-21 and 2026-12-22: `npm run live:checklist` (8 of 11 passed, 0 failed, 3 skipped), sandbox mode, a sender profile, the polling cost, a WhatsApp template delivered, and a blocked send (27 checks passed, 0 failed).
+- Against real Sent, 2026-12-21 and 2026-12-22: `npm run live:checklist` (8 of 11 passed, 0 failed, 3 skipped on 2026-12-21; 5 of 11 on 2026-12-22, where the handset sent no SMS or STOP), sandbox mode, a sender profile, the polling cost, a WhatsApp text that arrived by webhook and a WhatsApp reply that reached DELIVERED, and a blocked send (27 checks passed, 0 failed).
 
 The full dated record, with counts per run and what each run showed, is in [docs/testing-record.md](docs/testing-record.md). [AGENTS.md](AGENTS.md) says how to add a test, and the [manual test plan](docs/manual-test-plan.md) has the steps for a person.
 
@@ -321,9 +322,9 @@ More answers are in the [FAQ](docs/faq.md): SQLite or Postgres, opt out, one acc
 
 ## Limitations
 
-- Sent did not record inbound WhatsApp from the test handset, reason unknown. So a WhatsApp window that was open and then closed was not run against real Sent. The offline Playwright tests cover it.
-- Not tested: RCS (the account has no RCS agent), and the Vercel and Render buttons (they work only after the pull request is merged).
-- Accessibility is checked by an automated scan and by accessible name checks, not by a screen reader session. Firefox and WebKit run a smoke subset in CI, and WebKit with an iPhone viewport is not a real iPhone.
+- Not tested: RCS (the account has no RCS agent), a WhatsApp window that closed, with the template reply, against real Sent (it needs 24 hours after a WhatsApp message; offline Playwright tests cover it), and the Vercel and Render buttons (they work only after the pull request is merged).
+- The live checklist last passed its SMS, STOP and START steps in one run on 2026-12-21. The 2026-12-22 run had no SMS or STOP from the handset.
+- Accessibility is checked by an automated scan and by accessible name checks, and a real VoiceOver session was not run. Firefox and WebKit run a smoke subset in CI, and WebKit with an iPhone viewport is not a real iPhone.
 - One Sent account, or one sender profile with `SENT_PROFILE_ID`. No tenants.
 - A thread starts when a contact writes or a message to them exists at Sent. There is no form to start a conversation with a new number.
 - Inbound media is flagged, not shown. No attachments can be sent.

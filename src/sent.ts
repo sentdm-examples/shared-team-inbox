@@ -91,7 +91,8 @@ export interface SendTemplate {
 }
 
 export interface Sent {
-  me(): Promise<{ id: string; name: string | null }>;
+  // The account behind the key, and how many sender profiles it has. A sender profile owns its own numbers and records their messages inside the profile.
+  me(): Promise<{ id: string; name: string | null; profiles: number }>;
   // One page of GET /v3/conversations: every message of the account, newest first.
   listMessages(page: number, pageSize: number): Promise<MessagePage>;
   // One page of GET /v3/conversations/{id}: the messages of one contact.
@@ -190,7 +191,7 @@ export function createSent(config: Pick<Config, 'sandbox' | 'profileId'>, client
   return {
     async me() {
       const response = await client.me.retrieve(profile);
-      return { id: response.data?.id ?? '', name: response.data?.name ?? null };
+      return { id: response.data?.id ?? '', name: response.data?.name ?? null, profiles: response.data?.profiles?.length ?? 0 };
     },
     async listMessages(pageNumber, pageSize) {
       const result = await client.conversations.list({ page: pageNumber, page_size: pageSize, ...profile });

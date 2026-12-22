@@ -44,6 +44,10 @@ No. People write the replies. There is no bot, no suggested reply and no model c
 
 No. One deployment serves one Sent account: the organization of the API key, or one sender profile when `SENT_PROFILE_ID` is set. Events for another account are stored aside and never applied. For one deployment per customer on one Sent organization, see the sibling example `multi-tenant-voice-starter`, which is about voice.
 
+**Why do my WhatsApp replies not show up in the inbox?**
+
+The number that receives them probably belongs to a child sender profile. Sent records an inbound message inside the profile that owns the number, so a read at organization level does not list it, and an organization webhook gets the event only when it is inheritable. Set `SENT_PROFILE_ID` and register the webhook with `--inheritable`. [The full answer](why-do-my-whatsapp-replies-not-show-up-in-the-inbox.md) has the steps and what the setup page shows.
+
 **How many contacts can it hold?**
 
 I have no measured limit. Threads and messages are rows in SQLite or Postgres, indexed for the list and the thread view, and the list is paged (40 at a time). The thread list and the filter counts are queries over the threads table. The demo has 15 contacts. I did not test it with thousands of threads, so I give no number. What bounds a read of Sent is `SYNC_MAX_PAGES` (5 pages of 100 messages by default).

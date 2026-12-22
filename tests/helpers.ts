@@ -125,6 +125,7 @@ export class FakeSent implements Sent {
   sends: RecordedSend[] = [];
   calls: string[] = [];
   accountId = ACCOUNT_ID;
+  profiles = 0;
   private failures = new Map<string, unknown>();
   private serial = 0;
 
@@ -151,7 +152,7 @@ export class FakeSent implements Sent {
 
   async me() {
     this.enter('me');
-    return { id: this.accountId, name: 'Maple Street Dental' };
+    return { id: this.accountId, name: 'Maple Street Dental', profiles: this.profiles };
   }
 
   async listMessages(page: number, pageSize: number) {

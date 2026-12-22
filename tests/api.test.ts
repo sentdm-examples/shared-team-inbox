@@ -327,6 +327,28 @@ describe('setup', () => {
     assert.equal((await app.request('POST', '/api/setup/refresh', { cookie: admin })).body.items.find((i: { id: string }) => i.id === 'webhook').state, 'warn');
   });
 
+  test('an organization with sender profiles is told to set SENT_PROFILE_ID, and to make the webhook inheritable', async () => {
+    type Item = { id: string; state: string; detail: string; fix?: string };
+    const item = (view: { items: Item[] }, id: string) => view.items.find((entry) => entry.id === id) as Item;
+    const hook = (inheritable: boolean) => [{ id: 'w', url: 'https://inbox.example.com/webhooks/sent', active: true, eventTypes: ['message', 'contact'], inheritable, failures: 0 }];
+    try {
+      app.sent.profiles = 3;
+      app.sent.webhooks = hook(false);
+      const view = (await app.request('POST', '/api/setup/refresh', { cookie: admin })).body;
+      assert.equal(item(view, 'account').state, 'warn');
+      assert.match(item(view, 'account').detail, /3 sender profiles/);
+      assert.match(item(view, 'account').fix ?? '', /SENT_PROFILE_ID/);
+      assert.equal(item(view, 'webhook').state, 'warn');
+      assert.match(item(view, 'webhook').detail, /not inheritable/);
+      assert.match(item(view, 'webhook').fix ?? '', /--inheritable/);
+      app.sent.webhooks = hook(true);
+      assert.equal(item((await app.request('POST', '/api/setup/refresh', { cookie: admin })).body, 'webhook').state, 'done', 'an inheritable webhook is what the profiles need');
+    } finally {
+      app.sent.profiles = 0;
+    }
+    assert.equal(item((await app.request('POST', '/api/setup/refresh', { cookie: admin })).body, 'account').state, 'done', 'no profiles, nothing to warn about');
+  });
+
   test('a Sent that cannot be reached is a readable item, not a 500', async () => {
     const broken = await createTestApp();
     try {
