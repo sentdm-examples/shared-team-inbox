@@ -12,7 +12,7 @@ function NavLink({ href, current, children }: { href: string; current: boolean; 
   );
 }
 
-export function Topbar({ name, sandbox, user }: { name: string; sandbox: boolean; user: UserView | null }) {
+export function Topbar({ name, sandbox, user, present = false }: { name: string; sandbox: boolean; user: UserView | null; present?: boolean }) {
   const path = usePathname();
   return (
     <header className="topbar">
@@ -45,7 +45,10 @@ export function Topbar({ name, sandbox, user }: { name: string; sandbox: boolean
                 </NavLink>
               )}
             </nav>
-            <span className="who">{user.displayName}</span>
+            <span className="who">
+              {user.displayName}
+              {present && <span className="role-chip">{user.role === 'admin' ? 'Admin' : 'Agent'}</span>}
+            </span>
             <SignOutButton />
           </div>
         )}

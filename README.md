@@ -52,7 +52,7 @@ npm install
 npm run demo
 ```
 
-Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no `.env` file, and it sends nothing to Sent. It starts an offline stand in for Sent with 15 fictional conversations for a dental practice, starts the app with a temporary database, adds three teammates through the app's own API, imports the conversations, and lets the teammates take threads and leave notes. This is the output of a run on 2026-12-18, shortened:
+Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no `.env` file, and it sends nothing to Sent. It starts an offline stand in for Sent with 15 fictional conversations for a dental practice, starts the app with a temporary database, adds three teammates through the app's own API, imports the conversations, and lets the teammates take threads and leave notes. Open the inbox with `?view=present` added to the address for the view used in the screenshots and the recording below: the role next to the name, a solid header and one note about what the page runs on below the first screen. This is the output of a run on 2026-12-18, shortened:
 
 ```text
   Inbox        http://127.0.0.1:3000/sign-in
@@ -78,7 +78,7 @@ Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no 
 Sign in as Ana and open Priya Raman: her last WhatsApp message is more than 24 hours old, so the form asks for a template and the thread shows the reason Sent gave. Open Daniel Okafor: the window is open and free text is allowed. A text from a new number arrives through the mock with `SENT_BASE_URL=http://127.0.0.1:4010 npm run simulate -- inbound +12125550123 'Hello, are you open Saturday?'`. Ctrl+C stops the demo and deletes the temporary files.
 
 <p align="center">
-  <img src="docs/demo.gif" alt="A 35 second recording of the offline demo: a text arrives and shows as unread, a teammate takes the thread and replies, the reply goes to delivered, an internal note is added, a WhatsApp thread with a closed window offers only a template, and a STOP turns replies off" width="800">
+  <img src="docs/demo.gif" alt="A 25 second recording of the inbox: unread threads in the list, a teammate takes one and replies and the status becomes delivered, a thread with a closed WhatsApp window offers an approved template, and an opted out contact's reply box is off" width="800">
 </p>
 
 The mock plays Sent for the routes the app calls (`/v3/me`, `/v3/conversations`, `/v3/contacts`, `/v3/templates`, `/v3/webhooks`, `POST /v3/messages`) and posts signed webhooks. It applies the conversation rules the Sent docs state, and nothing else. [Where the mock differs from real Sent](docs/features.md#where-the-mock-differs-from-real-sent) lists the gaps. The app runs in development mode, so a page compiles the first time it opens. `npm run demo:production` builds first, and `npm run demo -- --verbose` shows the output of the app and the mock. `DEMO_APP_PORT` and `DEMO_MOCK_PORT` choose the ports, and a chosen port is never searched past. The mock also has control routes for tests, listed at the top of `scripts/mock-sent.ts`: faults at the Sent API, forced outcomes for a send, and the webhook settings that `GET /v3/webhooks` reports.
@@ -143,7 +143,7 @@ Checked on 2026-12-18 on an arm64 machine, against the offline mock of Sent: an 
   <tr><td width="50%"><img src="docs/screenshots/notes-and-owner.png" alt="Thread of Marcus Reed held by Chen, with the internal notes panel open and one note" width="100%"><br><sub>A thread has one owner, and internal notes the contact never sees.</sub></td><td width="50%"><img src="docs/screenshots/setup-checks.png" alt="Setup page with the checks done: the API key, the account, the webhook secret, the public address, the webhook at Sent and reading conversations" width="100%"><br><sub>Setup checks that Sent can reach the app and the app can reach Sent.</sub></td></tr>
 </table>
 
-The screenshots come from `npm run demo` (re-made with `npm run screenshots`), so they show the offline mock and fictional patients, not a real Sent account. Each one is a 1280 by 800 viewport capture.
+The screenshots come from `npm run demo` in the presentation view (re-made with `npm run screenshots`), so they show the offline stand in for Sent and fictional patients, not a real Sent account. Each one is a 1280 by 800 viewport capture.
 
 ## How it works
 

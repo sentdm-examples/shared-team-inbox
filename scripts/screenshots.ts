@@ -26,11 +26,17 @@ async function startDemo() {
     });
     child.on('exit', (code) => reject(new Error(`The demo stopped with code ${code}.`)));
   });
-  return () => process.kill(-(child.pid ?? 0), 'SIGTERM');
+  return () => {
+    try {
+      process.kill(-(child.pid ?? 0), 'SIGTERM');
+    } catch {
+      // The demo has already stopped.
+    }
+  };
 }
 
 async function signIn(page: Page, username: string) {
-  await page.goto('/sign-in');
+  await page.goto('/sign-in?view=present');
   await page.getByLabel('Username').fill(username);
   await page.locator('input[type=password]').fill(PASSPHRASE);
   await page.getByRole('button', { name: 'Sign in' }).click();

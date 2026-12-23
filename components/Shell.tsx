@@ -2,6 +2,7 @@
 
 import { createContext, type ReactNode, useContext } from 'react';
 import { useLoad } from '@/lib/client/hooks';
+import { usePresent } from '@/lib/client/present';
 import type { PublicConfig, UserView } from '@/lib/client/types';
 import { Topbar } from './Topbar';
 
@@ -19,6 +20,7 @@ interface ShellProps {
 export function Shell({ user, wide = false, children }: ShellProps) {
   const { data } = useLoad<PublicConfig>('/api/config');
   const config = data;
+  const present = usePresent();
 
   return (
     <ConfigContext.Provider value={config}>
@@ -27,11 +29,16 @@ export function Shell({ user, wide = false, children }: ShellProps) {
           <a className="skip-link" href="#main">
             Skip to content
           </a>
-          <Topbar name={config?.inboxName ?? 'Team inbox'} sandbox={config?.sandbox === true} user={user} />
+          <Topbar name={config?.inboxName ?? 'Team inbox'} sandbox={config?.sandbox === true} user={user} present={present} />
           <main id="main" tabIndex={-1} className={wide ? 'workspace' : 'frame'}>
             {children}
           </main>
         </div>
+        {present && (
+          <footer className="present-note">
+            <p>Runs on a local stand in for Sent. Set SENT_DM_API_KEY to use your account.</p>
+          </footer>
+        )}
       </UserContext.Provider>
     </ConfigContext.Provider>
   );
