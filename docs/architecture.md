@@ -5,7 +5,7 @@ This page says which part of the app decides what, how the data is shaped, and w
 <p align="center">
   <picture>
     <source media="(max-width: 700px)" srcset="flow-narrow.svg">
-    <img src="flow.svg" alt="A customer writes. Sent posts a signed webhook. A new thread shows unread in the inbox. A teammate takes it and replies. Sent delivers the reply. The status updates." width="100%">
+    <img src="flow.svg" alt="Four lanes, Customer, Sent, Your inbox app and Teammate. The customer texts the number. Sent posts a signed webhook. The thread shows as unread in the app. A teammate takes it and replies. The app sends the reply to Sent. Sent delivers it and posts the status. The status shows as delivered." width="100%">
   </picture>
 </p>
 
