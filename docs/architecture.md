@@ -3,7 +3,10 @@
 This page says which part of the app decides what, how the data is shaped, and where each rule is enforced. The file names are real: every statement here can be checked in the code.
 
 <p align="center">
-  <img src="flow.svg" alt="A contact texts on SMS, WhatsApp or RCS. Sent applies conversation rules and opt out. Signed webhooks reach the webhooks endpoint, which verifies the signature over the raw bytes, checks a five minute window, dedupes on the webhook id and records the message. A sync module lists conversations from Sent on first load, on Refresh and lazily. Both write to one store holding threads, messages, notes and users. The staff browser uses the api to sign in, read threads, reply, assign and add notes. A reply passes a gate and goes to Sent as free text or as a template." width="100%">
+  <picture>
+    <source media="(max-width: 700px)" srcset="flow-narrow.svg">
+    <img src="flow.svg" alt="Four lanes, Customer, Sent, Your inbox app and Teammate. The customer texts the number. Sent posts a signed webhook. The thread shows as unread in the app. A teammate takes it and replies. The app sends the reply to Sent. Sent delivers it and posts the status. The status shows as delivered." width="100%">
+  </picture>
 </p>
 
 ## One account, one thread per phone number

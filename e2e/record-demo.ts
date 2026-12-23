@@ -4,16 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
 import { APP_PORT, BASE_URL, MOCK_PORT, PASSPHRASE } from './support/env';
-import { mock } from './support/mock';
 
 // npm run demo:gif records docs/demo.gif: a visible walk through the offline demo (the mock of Sent, fictional people and numbers), driven by Playwright in
 // Chromium at 1280 by 800 with slow motion. It needs ffmpeg. Nothing leaves the machine and no secret is used.
 
 const OUTPUT = new URL('../docs/demo.gif', import.meta.url).pathname;
 const ROOT = new URL('..', import.meta.url).pathname;
-// The pauses are the time a viewer needs to read the screen. PACE shortens them all, so the GIF stays near 35 seconds.
-const PACE = 0.55;
-const pause = (page: Page, ms: number) => page.waitForTimeout(ms * PACE);
+// The pauses are the time a viewer needs to read the screen, so the GIF runs 25 to 30 seconds.
+const pause = (page: Page, ms: number) => page.waitForTimeout(ms);
 
 async function startDemo() {
   // The demo runs in its own process group, so stopping it also stops the app and the mock that npm starts.
@@ -29,73 +27,60 @@ async function startDemo() {
     });
     child.on('exit', (code) => reject(new Error(`The demo stopped with code ${code}.`)));
   });
-  return () => process.kill(-(child.pid ?? 0), 'SIGTERM');
+  return () => {
+    try {
+      process.kill(-(child.pid ?? 0), 'SIGTERM');
+    } catch {
+      // The demo has already stopped.
+    }
+  };
 }
 
 async function walk(page: Page) {
-  // Sign in as Ana.
-  await page.goto('/sign-in');
+  const row = (name: string) => page.getByTestId('thread-row').filter({ hasText: name }).first();
+
+  // Sign in as Ana. The presentation view puts the role in the header and keeps the page free of notes about a demo.
+  await page.goto('/sign-in?view=present');
   await page.getByLabel('Username').fill('ana');
   await page.locator('input[type=password]').fill(PASSPHRASE);
-  await pause(page, 600);
+  await pause(page, 500);
   await page.getByRole('button', { name: /sign in/i }).click();
   await page.getByTestId('thread-row').first().waitFor();
-  await pause(page, 1500);
+  await pause(page, 2600);
 
-  // A text arrives from a new patient. The list shows it, unread, without a reload.
-  const phone = await mock.freshPhone();
-  await mock.inbound({ from: phone, text: 'Hello, can I move my cleaning to Friday morning?', channel: 'sms' });
-  const arrived = page.getByTestId('thread-row').first();
-  await arrived.filter({ hasText: 'Friday morning' }).waitFor({ timeout: 30_000 });
-  await pause(page, 2000);
-  await arrived.click();
+  // An unread thread: a teammate opens it, takes it and replies. The status moves to delivered.
+  await row('Maria Lopez').click();
   await page.getByTestId('refresh-thread').waitFor();
-  await pause(page, 1200);
-
-  // Take the thread and reply. The status moves to sent and then delivered.
+  await pause(page, 1800);
   await page.getByRole('button', { name: 'Take', exact: true }).click();
-  await pause(page, 1000);
+  await pause(page, 900);
   const reply = page.getByRole('textbox', { name: 'Reply text' });
-  await reply.pressSequentially('Yes, Friday at 9 works. See you then.', { delay: 20 });
+  await reply.pressSequentially('Thursday at 10 is free. See you then.', { delay: 28 });
   await pause(page, 500);
   await reply.press('Control+Enter');
-  await page.getByTestId('message').filter({ hasText: 'Friday at 9 works' }).waitFor();
-  await pause(page, 900);
-  await page.locator('[data-testid="message"][data-status="DELIVERED"]', { hasText: 'Friday at 9 works' }).waitFor({ timeout: 30_000 });
-  await pause(page, 1500);
+  const sent = page.locator('[data-testid="message"]', { hasText: 'Thursday at 10 is free' });
+  await sent.waitFor();
+  await pause(page, 800);
+  await page.locator('[data-testid="message"][data-status="DELIVERED"]', { hasText: 'Thursday at 10 is free' }).waitFor({ timeout: 30_000 });
+  await pause(page, 2400);
 
-  // An internal note stays inside the team.
-  await page.getByTestId('notes').locator('summary').click();
-  await page.getByRole('textbox', { name: 'Add a note for your team' }).pressSequentially('Moved from Thursday. Check the hygienist is in on Friday.', { delay: 20 });
-  await page.getByTestId('note-add').click();
-  await page.getByTestId('note').first().waitFor();
-  await pause(page, 1800);
-
-  // A WhatsApp thread whose 24 hour window is closed offers only templates.
-  await page.goto('/inbox');
-  await page.getByTestId('filter-all').click();
-  await page.getByRole('searchbox', { name: 'Search threads' }).pressSequentially('Priya', { delay: 90 });
-  await page.getByTestId('thread-row').filter({ hasText: 'Priya Raman' }).first().click();
+  // A thread whose WhatsApp window has closed offers an approved template.
+  await row('Priya Raman').click();
   await page.getByTestId('window-banner').waitFor();
-  await pause(page, 2200);
+  await pause(page, 2400);
   await page.getByRole('combobox', { name: 'Template' }).selectOption({ label: 'reopen_conversation' });
-  await pause(page, 600);
-  await page.getByLabel('customer_name').pressSequentially('Priya', { delay: 60 });
-  await page.getByLabel('business_name').pressSequentially('Maple Street Dental', { delay: 40 });
-  await pause(page, 1200);
+  await pause(page, 700);
+  await page.getByLabel('customer_name').pressSequentially('Priya', { delay: 70 });
+  await page.getByLabel('business_name').pressSequentially('Maple Street Dental', { delay: 45 });
+  await pause(page, 1000);
   await page.getByRole('button', { name: 'Send template' }).click();
   await page.getByTestId('message').filter({ hasText: 'Template: reopen_conversation' }).waitFor();
-  await pause(page, 2500);
+  await pause(page, 2400);
 
-  // STOP from the first patient turns replies off.
-  await page.goto('/inbox');
-  await page.getByTestId('filter-all').click();
-  await page.getByTestId('thread-row').filter({ hasText: 'Friday at 9 works' }).first().click();
-  await page.getByRole('textbox', { name: 'Reply text' }).waitFor();
-  await pause(page, 1000);
-  await mock.inbound({ from: phone, text: 'STOP' });
-  await page.getByTestId('optout-banner').waitFor({ timeout: 30_000 });
-  await pause(page, 3000);
+  // A contact who opted out: the reply box is off.
+  await row('Grace Chen').click();
+  await page.getByTestId('optout-banner').waitFor();
+  await pause(page, 3800);
 }
 
 function convert(video: string) {

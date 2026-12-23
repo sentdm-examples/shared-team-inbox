@@ -52,7 +52,7 @@ npm install
 npm run demo
 ```
 
-Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no `.env` file, and it sends nothing to Sent. It starts an offline stand in for Sent with 15 fictional conversations for a dental practice, starts the app with a temporary database, adds three teammates through the app's own API, imports the conversations, and lets the teammates take threads and leave notes. This is the output of a run on 2026-12-18, shortened:
+Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no `.env` file, and it sends nothing to Sent. It starts an offline stand in for Sent with 15 fictional conversations for a dental practice, starts the app with a temporary database, adds three teammates through the app's own API, imports the conversations, and lets the teammates take threads and leave notes. Open the inbox with `?view=present` added to the address for the view used in the screenshots and the recording below: the role next to the name, a solid header and one note about what the page runs on below the first screen. This is the output of a run on 2026-12-18, shortened:
 
 ```text
   Inbox        http://127.0.0.1:3000/sign-in
@@ -78,7 +78,7 @@ Requires Node.js 22.13 or later. `npm run demo` needs no account, no key and no 
 Sign in as Ana and open Priya Raman: her last WhatsApp message is more than 24 hours old, so the form asks for a template and the thread shows the reason Sent gave. Open Daniel Okafor: the window is open and free text is allowed. A text from a new number arrives through the mock with `SENT_BASE_URL=http://127.0.0.1:4010 npm run simulate -- inbound +12125550123 'Hello, are you open Saturday?'`. Ctrl+C stops the demo and deletes the temporary files.
 
 <p align="center">
-  <img src="docs/demo.gif" alt="A 35 second recording of the offline demo: a text arrives and shows as unread, a teammate takes the thread and replies, the reply goes to delivered, an internal note is added, a WhatsApp thread with a closed window offers only a template, and a STOP turns replies off" width="800">
+  <img src="docs/demo.gif" alt="A 25 second recording of the inbox: unread threads in the list, a teammate takes one and replies and the status becomes delivered, a thread with a closed WhatsApp window offers an approved template, and an opted out contact's reply box is off" width="800">
 </p>
 
 The mock plays Sent for the routes the app calls (`/v3/me`, `/v3/conversations`, `/v3/contacts`, `/v3/templates`, `/v3/webhooks`, `POST /v3/messages`) and posts signed webhooks. It applies the conversation rules the Sent docs state, and nothing else. [Where the mock differs from real Sent](docs/features.md#where-the-mock-differs-from-real-sent) lists the gaps. The app runs in development mode, so a page compiles the first time it opens. `npm run demo:production` builds first, and `npm run demo -- --verbose` shows the output of the app and the mock. `DEMO_APP_PORT` and `DEMO_MOCK_PORT` choose the ports, and a chosen port is never searched past. The mock also has control routes for tests, listed at the top of `scripts/mock-sent.ts`: faults at the Sent API, forced outcomes for a send, and the webhook settings that `GET /v3/webhooks` reports.
@@ -138,20 +138,22 @@ Checked on 2026-12-18 on an arm64 machine, against the offline mock of Sent: an 
 ## Screenshots
 
 <table width="100%">
-  <tr><td width="50%"><img src="docs/screenshots/inbox-overview.png" alt="Shared inbox with the thread list and counts on the left and the thread of Daniel Okafor on the right, with the WhatsApp window open for 23 hours 58 minutes" width="100%"><br><sub>The list, one thread, and the WhatsApp window as a countdown.</sub></td><td width="50%"><img src="docs/screenshots/thread-two-channels.png" alt="One thread of Aisha Bello with text messages and WhatsApp messages in the same conversation, each with its channel label" width="100%"><br><sub>One thread per contact, with SMS and WhatsApp in the same conversation.</sub></td></tr>
-  <tr><td width="50%"><img src="docs/screenshots/window-closed-template.png" alt="Thread of Priya Raman with a failed WhatsApp message, the closed window banner, and a template form with the reopen conversation template and its two variables filled in" width="100%"><br><sub>Window closed: the reply form asks for an approved template.</sub></td><td width="50%"><img src="docs/screenshots/blocked-reason.png" alt="Thread of Tom Becker whose last message was blocked, with the code CONVERSATION_TEMPLATE_REQUIRED, Sent's reason and what to do next" width="100%"><br><sub>A blocked message shows Sent's code and reason, and what to do.</sub></td></tr>
-  <tr><td width="50%"><img src="docs/screenshots/opted-out.png" alt="Thread of Grace Chen who sent STOP: the opted out banner and a reply box that is switched off" width="100%"><br><sub>An opted out contact: the composer is off on every channel.</sub></td><td width="50%"><img src="docs/screenshots/notes-and-owner.png" alt="Thread of Marcus Reed held by Chen, with the internal notes panel open and one note" width="100%"><br><sub>A thread has one owner, and internal notes the contact never sees.</sub></td></tr>
-  <tr><td width="50%"><img src="docs/screenshots/filter-blocked.png" alt="Inbox filtered to the three blocked threads, with Tom Becker open" width="100%"><br><sub>The Blocked filter lists every thread whose last send did not go out.</sub></td><td width="50%"><img src="docs/screenshots/setup-checks.png" alt="Setup page with six checks done: the API key, the account, the webhook secret, the public address, the webhook at Sent and reading conversations" width="100%"><br><sub>Setup checks that Sent can reach the app and the app can reach Sent.</sub></td></tr>
+  <tr><td width="50%"><img src="docs/screenshots/inbox-overview.png" alt="Shared inbox with the thread list and counts on the left and the thread of Daniel Okafor on the right, with the WhatsApp window open for 23 hours 59 minutes" width="100%"><br><sub>The list, one thread, and the WhatsApp window as a countdown.</sub></td><td width="50%"><img src="docs/screenshots/window-closed-template.png" alt="Thread of Priya Raman with a failed WhatsApp message, the closed window banner, and a template form with the reopen conversation template and its two variables filled in" width="100%"><br><sub>Window closed: the reply form asks for an approved template.</sub></td></tr>
+  <tr><td width="50%"><img src="docs/screenshots/blocked-reason.png" alt="Thread of Tom Becker whose last message was blocked, with the code CONVERSATION_TEMPLATE_REQUIRED, Sent's reason and what to do next" width="100%"><br><sub>A blocked message shows Sent's code and reason, and what to do.</sub></td><td width="50%"><img src="docs/screenshots/opted-out.png" alt="Thread of Grace Chen who sent STOP: the opted out banner and a reply box that is switched off" width="100%"><br><sub>An opted out contact: the composer is off on every channel.</sub></td></tr>
+  <tr><td width="50%"><img src="docs/screenshots/notes-and-owner.png" alt="Thread of Marcus Reed held by Chen, with the internal notes panel open and one note" width="100%"><br><sub>A thread has one owner, and internal notes the contact never sees.</sub></td><td width="50%"><img src="docs/screenshots/setup-checks.png" alt="Setup page with the checks done: the API key, the account, the webhook secret, the public address, the webhook at Sent and reading conversations" width="100%"><br><sub>Setup checks that Sent can reach the app and the app can reach Sent.</sub></td></tr>
 </table>
 
-The screenshots are from `npm run demo` on 2026-12-18, so they show the offline mock and fictional patients, not a real Sent account. Each one is a 1440 by 900 view at twice the pixel density.
+The screenshots come from `npm run demo` in the presentation view (re-made with `npm run screenshots`), so they show the offline stand in for Sent and fictional patients, not a real Sent account. Each one is a 1280 by 800 viewport capture.
 
 ## How it works
 
 One Next.js app serves the pages, the JSON API and the webhook endpoint. Threads, messages, notes, people and processed event ids live in SQLite, or in Postgres when `DATABASE_URL` is set.
 
 <p align="center">
-  <img src="docs/flow.svg" alt="A contact writes on SMS, WhatsApp or RCS. Sent applies its conversation rules and posts signed webhooks to the app, which verifies the signature, checks the replay window, deduplicates on the webhook id and records the message. The app also reads GET /v3/conversations on the first load, on Refresh and lazily. Both inputs feed one store. Staff sign in, open threads and reply through the API. A gate checks the WhatsApp 24 hour window and the SMS and RCS rule, and the reply goes to Sent as free text or as a template through POST /v3/messages." width="100%">
+  <picture>
+    <source media="(max-width: 700px)" srcset="docs/flow-narrow.svg">
+    <img src="docs/flow.svg" alt="Four lanes, Customer, Sent, Your inbox app and Teammate. The customer texts the number. Sent posts a signed webhook. The thread shows as unread in the app. A teammate takes it and replies. The app sends the reply to Sent. Sent delivers it and posts the status. The status shows as delivered." width="100%">
+  </picture>
 </p>
 
 1. A contact writes. Sent posts `message.received` to `/webhooks/sent`. The app verifies the signature over the raw bytes, checks that the timestamp is within five minutes, claims the `webhook-id` and writes the message in one transaction, so a failed write releases the claim and Sent's retry is applied. An event whose `payload.account_id` is another account's is kept in a short list and not applied.
@@ -264,7 +266,7 @@ npm run e2e      # Playwright on Chrome against the offline demo
 ```
 
 - `npm run check`: 494 tests, 491 passed, 0 failed, 3 Postgres only tests skipped on SQLite. CI runs all 494 on Postgres 17.
-- Playwright on Chrome in CI: 194 tests in two jobs, desktop and a 390 by 844 touch viewport, all passed, none retried. It includes an axe scan on every page and state at both widths (it fails on a serious or critical violation, no rule is switched off) and accessibility tree checks of the thread view.
+- Playwright on Chrome in CI: 198 tests in two jobs, desktop and a 390 by 844 touch viewport, all passed, none retried. It includes an axe scan on every page and state at both widths (it fails on a serious or critical violation, no rule is switched off), accessibility tree checks of the thread view, and the presentation view.
 - Firefox and WebKit run a smoke subset in CI (`e2e (firefox and webkit smoke)`: 6 tests on each of Firefox, WebKit and WebKit with an iPhone 13 profile, no retries).
 - CI on the pull request: `build`, `e2e (browsers)`, `e2e (exclusive)`, `e2e (firefox and webkit smoke)`, `docker (amd64)`, `CodeQL` and `Dependency review` pass. Code scanning has 0 open alerts.
 - 2026-12-21, a live run with one real handset (a Chrome window driven by Playwright, the owner confirming on the phone): 31 checks passed, 0 failed, 2 could not be verified. It cost 0.441 USD for 7 messages.
